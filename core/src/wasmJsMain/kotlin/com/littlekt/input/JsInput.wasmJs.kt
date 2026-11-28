@@ -11,7 +11,7 @@ actual fun createGamepads(): Array<GamepadInfo> = Array(8) { GamepadInfo(it) }
 @JsFun(code = "canvas => canvas.requestPointerLock()")
 actual external fun nativeLockCursor(canvas: HTMLCanvasElement)
 
-@JsFun("canvas => canvas.exitPointerLock()")
+@JsFun("canvas => canvas.ownerDocument.exitPointerLock()")
 actual external fun nativeReleaseCursor(canvas: HTMLCanvasElement)
 actual fun nativeCheckForGamepads(gamepads: Array<GamepadInfo>) {
     try {

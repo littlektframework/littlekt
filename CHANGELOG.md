@@ -37,6 +37,7 @@
 - Fix glTF materials without a base color texture creating a zero sized texture.
 - Fix transparent PBR & Unlit materials blending as premultiplied alpha.
 - Fix right & middle mouse buttons being swapped on JS & Wasm.
+- Fix `releaseCursor()` throwing on JS & Wasm.
 - Fix web textures being fetched & decoded twice.
 - Add `TabContainer` with the `tabContainer {}` builder.
 - Add `CheckBox` with the `checkBox {}` builder.

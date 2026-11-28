@@ -12,7 +12,7 @@ actual fun nativeLockCursor(canvas: HTMLCanvasElement) {
 }
 
 actual fun nativeReleaseCursor(canvas: HTMLCanvasElement) {
-    js("canvas.exitPointerLock()")
+    js("canvas.ownerDocument.exitPointerLock()")
 }
 
 actual fun nativeCheckForGamepads(gamepads: Array<GamepadInfo>) {
