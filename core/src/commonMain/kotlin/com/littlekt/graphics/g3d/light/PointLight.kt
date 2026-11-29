@@ -2,6 +2,7 @@ package com.littlekt.graphics.g3d.light
 
 import com.littlekt.graphics.Color
 import com.littlekt.math.Vec3f
+import com.littlekt.math.spatial.BoundingBox
 import kotlin.math.sqrt
 
 /**
@@ -27,4 +28,11 @@ class PointLight(
                 val illuminationThreshold = 0.001f
                 radius * (sqrt(intensity / illuminationThreshold) - 1)
             }
+
+    /**
+     * The box the light is kept inside: surfaces outside it get none of its light, such as the
+     * rooms on the other side of the walls of the room a lamp hangs in. Empty, the default, lights
+     * everything within [range].
+     */
+    val bounds: BoundingBox = BoundingBox()
 }

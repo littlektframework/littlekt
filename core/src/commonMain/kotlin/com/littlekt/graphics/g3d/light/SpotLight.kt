@@ -6,6 +6,7 @@ import com.littlekt.math.MutableVec3f
 import com.littlekt.math.Vec3f
 import com.littlekt.math.geom.Angle
 import com.littlekt.math.geom.degrees
+import com.littlekt.math.spatial.BoundingBox
 
 /**
  * A light that shines from [position] towards [direction] in a cone, such as a flashlight. Surfaces
@@ -50,4 +51,10 @@ class SpotLight(
 
     /** The color of the light. */
     val color: MutableColor = MutableColor(color.r, color.g, color.b, color.a)
+
+    /**
+     * The box the light is kept inside: surfaces outside it get none of its light. Empty, the
+     * default, lights everything within [range].
+     */
+    val bounds: BoundingBox = BoundingBox()
 }

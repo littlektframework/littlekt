@@ -9,6 +9,7 @@ import com.littlekt.graphics.webgpu.Device
 import com.littlekt.graphics.webgpu.GPUBuffer
 import com.littlekt.math.Vec3f
 import com.littlekt.math.geom.Angle
+import com.littlekt.math.spatial.BoundingBox
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -79,9 +80,16 @@ class LightBuffer(val device: Device, val maxLightCount: Int) : Releasable {
     /**
      * Adds a point light to the end of the buffer. Lights without any intensity are skipped.
      *
+     * @param bounds where the light reaches; `null` or empty for everywhere in [range].
      * @return `true` if the light was added.
      */
-    fun pointLight(position: Vec3f, color: Color, intensity: Float, range: Float): Boolean {
+    fun pointLight(
+        position: Vec3f,
+        color: Color,
+        intensity: Float,
+        range: Float,
+        bounds: BoundingBox? = null,
+    ): Boolean {
         if (!beginLight(position, color, intensity, range)) return false
         lightsBuffer.putFloat(0f)
         lightsBuffer.putFloat(0f)
@@ -89,7 +97,7 @@ class LightBuffer(val device: Device, val maxLightCount: Int) : Releasable {
         lightsBuffer.putInt(-1)
         lightsBuffer.putFloat(0f)
         lightsBuffer.putFloat(1f)
-        lightCount++
+        endLight(bounds)
         return true
     }
 
@@ -97,6 +105,7 @@ class LightBuffer(val device: Device, val maxLightCount: Int) : Releasable {
      * Adds a spot light to the end of the buffer. Lights without any intensity are skipped.
      *
      * @param shadowIndex the layer of the light in the spot shadow map; `-1` if it has none.
+     * @param bounds where the light reaches; `null` or empty for everywhere in [range].
      * @return `true` if the light was added.
      */
     fun spotLight(
@@ -108,6 +117,7 @@ class LightBuffer(val device: Device, val maxLightCount: Int) : Releasable {
         innerAngle: Angle,
         outerAngle: Angle,
         shadowIndex: Int = -1,
+        bounds: BoundingBox? = null,
     ): Boolean {
         if (!beginLight(position, color, intensity, range)) return false
         val length =
@@ -122,8 +132,27 @@ class LightBuffer(val device: Device, val maxLightCount: Int) : Releasable {
         lightsBuffer.putInt(shadowIndex)
         lightsBuffer.putFloat(scale)
         lightsBuffer.putFloat(-cosOuter * scale)
-        lightCount++
+        endLight(bounds)
         return true
+    }
+
+    private fun endLight(bounds: BoundingBox?) {
+        lightsBuffer.putFloat(0f)
+        lightsBuffer.putFloat(0f)
+        val bounded = bounds != null && !bounds.isEmpty
+        if (bounded) {
+            lightsBuffer.putFloat(bounds.min.x)
+            lightsBuffer.putFloat(bounds.min.y)
+            lightsBuffer.putFloat(bounds.min.z)
+            lightsBuffer.putFloat(1f)
+            lightsBuffer.putFloat(bounds.max.x)
+            lightsBuffer.putFloat(bounds.max.y)
+            lightsBuffer.putFloat(bounds.max.z)
+        } else {
+            repeat(7) { lightsBuffer.putFloat(0f) }
+        }
+        lightsBuffer.putFloat(0f)
+        lightCount++
     }
 
     private fun beginLight(position: Vec3f, color: Color, intensity: Float, range: Float): Boolean {
@@ -152,7 +181,7 @@ class LightBuffer(val device: Device, val maxLightCount: Int) : Releasable {
         const val DIRECTIONAL_LIGHT_SIZE = 8
 
         /** Size of a point or spot light in total floats (NOT BYTE SIZE). */
-        const val LIGHT_SIZE = 16
+        const val LIGHT_SIZE = 24
 
         private const val LIGHT_COUNT_OFFSET = 11
         private const val LIGHT_OFFSET = AMBIENT_LIGHT_SIZE + DIRECTIONAL_LIGHT_SIZE

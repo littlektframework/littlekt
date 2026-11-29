@@ -126,6 +126,10 @@ object CommonShaderBlocks {
                 "spot_scale" to ShaderStructParameterType.WgslType.f32,
                 "spot_offset" to ShaderStructParameterType.WgslType.f32,
                 "padding" to ShaderStructParameterType.WgslType.vec2f,
+                "bounds_min" to ShaderStructParameterType.WgslType.vec3f,
+                "bounded" to ShaderStructParameterType.WgslType.f32,
+                "bounds_max" to ShaderStructParameterType.WgslType.vec3f,
+                "bounds_padding" to ShaderStructParameterType.WgslType.f32,
             )
         }
 

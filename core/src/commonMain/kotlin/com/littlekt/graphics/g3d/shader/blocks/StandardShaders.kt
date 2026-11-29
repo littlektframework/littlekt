@@ -793,6 +793,7 @@ object Standard {
                           light.intensity = light_data.intensity;
     
                           var lightVis = spotAttenuation(light_data.direction, light_data.spot_scale, light_data.spot_offset, light.pointToLight);
+                          if (light_data.bounded > 0.0 && (any(input.world_pos < light_data.bounds_min) || any(input.world_pos > light_data.bounds_max))) { lightVis = 0.0; }
                           ${if (spotShadowsEnabled) "if (light_data.shadow_index >= 0 && lightVis > 0.0) { lightVis = lightVis * spotLightVisibility(light_data.shadow_index, input.world_pos, surface.normal, light.pointToLight); }" else ""}
     
                           // calculate per-light radiance and add to outgoing radiance Lo

@@ -125,6 +125,7 @@ class PBREnvironment(override val buffers: CameraLightBuffers) : Environment(buf
                 color = light.color,
                 intensity = light.intensity,
                 range = light.range,
+                bounds = light.bounds,
             )
         }
         val shadows = spotShadowMap
@@ -138,6 +139,7 @@ class PBREnvironment(override val buffers: CameraLightBuffers) : Environment(buf
                 innerAngle = light.innerAngle,
                 outerAngle = light.outerAngle,
                 shadowIndex = if (light.castShadows) shadows?.indexOf(light) ?: -1 else -1,
+                bounds = light.bounds,
             )
         }
     }

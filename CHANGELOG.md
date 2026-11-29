@@ -24,6 +24,7 @@
 
 ### Changes
 
+- Add `PointLight.bounds` & `SpotLight.bounds` to keep a light inside a box, such as the room a lamp hangs in.
 - Add `Node3D.visible` to hide nodes & single mesh primitive instances without detaching them.
 - Add `Model.copy()` with its own skins & independently playable animations.
 - Add `Animation.copy()` & `Skin.copy(root, joint)`.
