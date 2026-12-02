@@ -92,6 +92,7 @@ class ParticleEmitter(val renderer: ParticleRenderer, effect: ParticleEffect) :
     private val previousPosition = MutableVec3f()
     private val currentPosition = MutableVec3f()
     private var hasPreviousPosition = false
+    private var burstCount = 0
     private var pendingSpawn = 0f
     private var pendingBurst = 0
     private var pendingTime = 0f
@@ -200,7 +201,11 @@ class ParticleEmitter(val renderer: ParticleRenderer, effect: ParticleEffect) :
      */
     var sizeScale: Float = 1f
 
-    /** Spawns [count] particles at the next simulation. */
+    /**
+     * Spawns [count] particles at the next simulation, all where the emitter is then. Particles it
+     * emits at its [ParticleEffect.rate] are spread along how it moved instead, so a moving emitter
+     * leaves an even trail.
+     */
     fun burst(count: Int) {
         require(count >= 0) { "count can't be negative!" }
         pendingBurst += count
@@ -235,6 +240,7 @@ class ParticleEmitter(val renderer: ParticleRenderer, effect: ParticleEffect) :
         val whole = pendingSpawn.toInt()
         pendingSpawn -= whole
         val count = min(whole + pendingBurst, max)
+        burstCount = min(pendingBurst, count)
         pendingBurst = 0
         val start = cursor
         cursor = (cursor + count) % max
@@ -280,6 +286,7 @@ class ParticleEmitter(val renderer: ParticleRenderer, effect: ParticleEffect) :
         params[22] = max.toFloat()
         params[23] = Random.nextFloat() * 65536f
         params[90] = max(0f, sizeScale)
+        params[91] = burstCount.toFloat()
         params[72] = if (pendingClear) 1f else 0f
         val sub = subEmitter
         params[78] =
@@ -351,7 +358,6 @@ class ParticleEmitter(val renderer: ParticleRenderer, effect: ParticleEffect) :
         params[87] = 0f
         params[88] = e.emissive
         params[89] = e.shininess
-        params[91] = 0f
     }
 
     private fun setShape(type: Float, x: Float, y: Float, z: Float, flag: Float) {

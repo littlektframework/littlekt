@@ -38,6 +38,7 @@
 - Add `Model.copy()` with its own skins & independently playable animations.
 - Add `Animation.copy()` & `Skin.copy(root, joint)`.
 - Add `PBRMaterialFallbackStrategy` & use it in `GltfLoaderPbrConfig`.
+- Fix particles from `ParticleEmitter.burst` being smeared along the line from where the emitter last emitted.
 - Fix `Node3D.destroy()` never returning for a node with children.
 - Fix `Node3D.copy()` applying the transform of nested children twice.
 - Fix material overrides drawing every instance of an instanced primitive.

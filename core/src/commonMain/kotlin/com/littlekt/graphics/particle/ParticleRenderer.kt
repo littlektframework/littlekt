@@ -1062,7 +1062,8 @@ fn simulate(@builtin(global_invocation_id) id: vec3u) {
     let relative = (index + capacity - start) % capacity;
     if (relative < count) {
         var seed = hash(index ^ hash(u32(params.spawn.w) + relative * 1013u));
-        let t = (f32(relative) + random(&seed)) / f32(count);
+        let burst = relative >= count - u32(params.mesh.w);
+        let t = select((f32(relative) + random(&seed)) / f32(count), 1.0, burst);
         let local_space = params.flags.x > 0.5;
         let local_point = spawn_point(&seed);
         var velocity = launch_velocity(&seed, local_point);
