@@ -31,6 +31,14 @@ object Textures {
     val textureNormal: Texture
         get() = InternalResources.INSTANCE.textureNormal
 
+    /**
+     * A [Texture] of 128x128 tiling fbm noise in each color channel that repeats and filters
+     * linearly. This is NOT part of the atlas and is a standalone texture. See
+     * [com.littlekt.graphics.util.TileableNoise] to create others.
+     */
+    val textureNoise: Texture
+        get() = InternalResources.INSTANCE.textureNoise
+
     /** A 1x1 transparent pixel [TextureSlice]. */
     val transparent: TextureSlice
         get() = InternalResources.INSTANCE.transparent

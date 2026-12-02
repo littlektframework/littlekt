@@ -29,6 +29,9 @@ import com.littlekt.examples.g3d.PickingExample
 import com.littlekt.examples.g3d.PBRExample
 import com.littlekt.examples.g3d.ShadowsExample
 import com.littlekt.examples.g3d.SpotLightsExample
+import com.littlekt.examples.g3d.AtmosphereExample
+import com.littlekt.examples.g3d.EffectMaterialExample
+import com.littlekt.examples.g3d.LayeredMaterialExample
 import com.littlekt.examples.g3d.CollisionExample
 import com.littlekt.examples.g3d.PostProcessingExample
 import com.littlekt.examples.g3d.SimpleGltfExample
@@ -120,6 +123,8 @@ val availableExamples: Map<String, Example> = examples {
         example("-pbr", "PBR", ::PBRExample)
         example("-shadows", "Shadows", ::ShadowsExample)
         example("-spotLights", "Spot Lights & Fog", ::SpotLightsExample)
+        example("-atmosphere", "Atmosphere: AO, Fog & Color Grading", ::AtmosphereExample)
+        example("-layeredMaterial", "Layered Material", ::LayeredMaterialExample)
         example("-transparency", "Transparency", ::TransparencyExample)
         example("-picking", "Picking & Spatial Hash", ::PickingExample)
         example("-collision", "Overlaps & Sweeps", ::CollisionExample)
@@ -127,6 +132,7 @@ val availableExamples: Map<String, Example> = examples {
         example("-decals", "Decals & Soft Particles", ::DecalsExample)
         example("-gpuParticles", "GPU Particles", ::GpuParticlesExample)
         example("-vfxParticles", "Spell Effects", ::VfxParticlesExample)
+        example("-effectMaterial", "Effect Material", ::EffectMaterialExample)
         example("-spatialAudio", "Spatial Audio", ::SpatialAudioExample)
         example("-ibl", "IBL", ::IBLExample)
         example("-bloom", "Bloom", ::BloomExample)

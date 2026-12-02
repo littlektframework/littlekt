@@ -24,6 +24,15 @@
 
 ### Changes
 
+- Add `EffectMaterial` & `EffectMaterialPipelineProvider` for mesh vfx with a scrolling mask, noise distortion & erosion, edge glow, a color ramp, fresnel and additive or alpha blending.
+- Add `LayeredMaterial` & `LayeredMaterialPipelineProvider` to blend up to 4 PBR layers by a control texture or vertex colors, with height blending, triplanar or world mapping, anti tiling and macro variation.
+- Add `materialBlock` & `surfaceInfoBlock` to `Standard.PBR.FragmentShader` so other materials can reuse PBR lighting.
+- Add `FogEffect` for distance & height fog from the scene depth.
+- Add `AmbientOcclusionEffect` for screen space ambient occlusion from the scene depth with a depth aware blur.
+- Add `ColorGradeEffect` for lookup table color grading & `ColorGrade` to bake a lookup table from lift, gamma, gain, contrast, saturation, temperature & tint.
+- Add camera matrices, `post_view_position` & `post_world_position` to `ShaderPostEffect`, uploaded by `setCamera`.
+- Add `ParticleEmitter.sizeScale` to scale the particles spawned from then on.
+- Add `TileableNoise` & `Textures.textureNoise` for tileable value & fbm noise.
 - Add `PointLight.bounds` & `SpotLight.bounds` to keep a light inside a box, such as the room a lamp hangs in.
 - Add `Node3D.visible` to hide nodes & single mesh primitive instances without detaching them.
 - Add `Model.copy()` with its own skins & independently playable animations.

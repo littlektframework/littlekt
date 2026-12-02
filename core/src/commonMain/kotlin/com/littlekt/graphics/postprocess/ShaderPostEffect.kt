@@ -3,6 +3,7 @@ package com.littlekt.graphics.postprocess
 import com.littlekt.file.FloatBuffer
 import com.littlekt.graphics.Camera
 import com.littlekt.graphics.webgpu.*
+import com.littlekt.math.Mat4
 
 /**
  * A [PostEffect] written as a WGSL function. [fragment] must define `fn effect(uv: vec2f) -> vec4f`
@@ -14,8 +15,13 @@ import com.littlekt.graphics.webgpu.*
  *   with [setTexture] and sampled with `source_sampler`
  * - `post_depth_0` up to `post_depth_<depthTextureCount - 1>`, [depthTextureCount] depth textures
  *   set with [setDepthTexture], read with `post_load_depth_<i>(uv)`
- * - `post_linear_depth(depth)`, the distance from the camera of a depth, using `post.near` &
- *   `post.far` set with [setCamera] or [setDepthRange]
+ * - `post_linear_depth(depth)`, the distance from the camera of a depth of a perspective camera,
+ *   using `post.near` & `post.far` set with [setCamera] or [setDepthRange]
+ * - `post.camera`, the matrices of the camera set with [setCamera]: `view`, `projection`,
+ *   `view_projection`, `inv_projection`, `inv_view_projection` & `position` (with `w` of `1`)
+ * - `post_view_position(uv, depth)` & `post_world_position(uv, depth)`, the position of a depth at
+ *   `uv` in view & world space, from the camera set with [setCamera]. Works for perspective &
+ *   orthographic cameras.
  *
  * The result is encoded to sRGB when drawn into a target that isn't sRGB or float.
  *
@@ -68,6 +74,12 @@ open class ShaderPostEffect(
         FloatBuffer(HEADER_FLOATS + paramVectors * 4).apply {
             this[5] = 0.01f
             this[6] = 1000f
+            for (i in 0 until 5) {
+                for (j in 0 until 4) {
+                    this[CAMERA_VIEW + i * 16 + j * 5] = 1f
+                }
+            }
+            this[CAMERA_POSITION + 3] = 1f
         }
     private var dataDirty = true
     private var dataWidth = -1
@@ -84,7 +96,17 @@ open class ShaderPostEffect(
                 near: f32,
                 far: f32,
                 padding: f32,
+                camera: PostCamera,
                 params: array<vec4f, $paramVectors>,
+            };
+
+            struct PostCamera {
+                view: mat4x4f,
+                projection: mat4x4f,
+                view_projection: mat4x4f,
+                inv_projection: mat4x4f,
+                inv_view_projection: mat4x4f,
+                position: vec4f,
             };
 
             struct VertexOutput {
@@ -100,6 +122,16 @@ open class ShaderPostEffect(
 
             fn post_linear_depth(depth: f32) -> f32 {
                 return post.near * post.far / (post.far - depth * (post.far - post.near));
+            }
+
+            fn post_view_position(uv: vec2f, depth: f32) -> vec3f {
+                let view = post.camera.inv_projection * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
+                return view.xyz / view.w;
+            }
+
+            fn post_world_position(uv: vec2f, depth: f32) -> vec3f {
+                let world = post.camera.inv_view_projection * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
+                return world.xyz / world.w;
             }
 
             @vertex
@@ -219,8 +251,36 @@ open class ShaderPostEffect(
         dataDirty = true
     }
 
-    /** Sets `post.near` & `post.far` to the near & far planes of the [camera]. */
-    fun setCamera(camera: Camera) = setDepthRange(camera.near, camera.far)
+    /**
+     * Sets `post.near` & `post.far` to the near & far planes of the [camera] and `post.camera` to
+     * its matrices & position, uploaded on the next render. Call it each frame after the [camera]
+     * updates.
+     */
+    fun setCamera(camera: Camera) {
+        setDepthRange(camera.near, camera.far)
+        copyMatrix(camera.view, CAMERA_VIEW)
+        copyMatrix(camera.projection, CAMERA_PROJECTION)
+        copyMatrix(camera.viewProjection, CAMERA_VIEW_PROJECTION)
+        copyMatrix(camera.invProj, CAMERA_INV_PROJECTION)
+        copyMatrix(camera.invViewProjection, CAMERA_INV_VIEW_PROJECTION)
+        copyFloat(camera.position.x, CAMERA_POSITION)
+        copyFloat(camera.position.y, CAMERA_POSITION + 1)
+        copyFloat(camera.position.z, CAMERA_POSITION + 2)
+        copyFloat(1f, CAMERA_POSITION + 3)
+    }
+
+    private fun copyMatrix(matrix: Mat4, offset: Int) {
+        val values = matrix.data
+        for (i in 0 until 16) {
+            copyFloat(values[i], offset + i)
+        }
+    }
+
+    private fun copyFloat(value: Float, index: Int) {
+        if (data[index] == value) return
+        data[index] = value
+        dataDirty = true
+    }
 
     /** @return the param at [index] of `post.params` */
     fun getParam(index: Int): Float {
@@ -359,7 +419,13 @@ open class ShaderPostEffect(
     }
 
     private companion object {
-        const val HEADER_FLOATS = 8
+        const val CAMERA_VIEW = 8
+        const val CAMERA_PROJECTION = CAMERA_VIEW + 16
+        const val CAMERA_VIEW_PROJECTION = CAMERA_PROJECTION + 16
+        const val CAMERA_INV_PROJECTION = CAMERA_VIEW_PROJECTION + 16
+        const val CAMERA_INV_VIEW_PROJECTION = CAMERA_INV_PROJECTION + 16
+        const val CAMERA_POSITION = CAMERA_INV_VIEW_PROJECTION + 16
+        const val HEADER_FLOATS = CAMERA_POSITION + 4
         const val BIND_GROUP_CACHE = 3
     }
 }

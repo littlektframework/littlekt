@@ -26,8 +26,8 @@ import com.littlekt.graphics.g3d.shadow.ShadowMaterialPipelineProvider
 import com.littlekt.graphics.g3d.shadow.SpotShadowMap
 import com.littlekt.graphics.g3d.util.PBRMaterialPipelineProvider
 import com.littlekt.graphics.generate
+import com.littlekt.graphics.postprocess.FogEffect
 import com.littlekt.graphics.postprocess.PostProcessor
-import com.littlekt.graphics.postprocess.ShaderPostEffect
 import com.littlekt.graphics.webgpu.*
 import com.littlekt.input.Key
 import com.littlekt.math.Vec3f
@@ -43,8 +43,8 @@ import kotlin.math.sin
 
 /**
  * An example of spot lights casting shadows into a [SpotShadowMap] in a dark scene, with a
- * flashlight that follows the camera and distance fog that reads the scene depth in a
- * [ShaderPostEffect]. Press `F` to toggle the flashlight.
+ * flashlight that follows the camera and distance fog that reads the scene depth with a
+ * [FogEffect]. Press `F` to toggle the flashlight.
  *
  * @author Colton Daily
  * @date 11/27/2026
@@ -108,26 +108,13 @@ class SpotLightsExample(context: Context) : ContextListener(context) {
             }
 
         val fog =
-            ShaderPostEffect(
-                    device,
-                    """
-                    fn effect(uv: vec2f) -> vec4f {
-                        let color = textureSample(source, source_sampler, uv);
-                        let distance = post_linear_depth(post_load_depth_0(uv));
-                        let fog = clamp(1.0 - exp(-distance * post.params[0].x), 0.0, 1.0);
-                        return vec4f(mix(color.rgb, post.params[1].xyz, fog), color.a);
-                    }
-                    """,
-                    paramCount = 7,
-                    label = "fog effect",
-                    depthTextureCount = 1,
-                )
-                .apply {
-                    setParam(0, 0.05f)
-                    setParam(4, 0.002f)
-                    setParam(5, 0.002f)
-                    setParam(6, 0.003f)
-                }
+            FogEffect(device).apply {
+                color = Color(0.002f, 0.002f, 0.003f)
+                density = 0.05f
+                startDistance = 0f
+                heightDensity = 0f
+                maxOpacity = 1f
+            }
         val tonemapper = Tonemapper(device, preferredFormat)
         val postProcessor = PostProcessor(device).apply { effects += listOf(fog, tonemapper) }
 

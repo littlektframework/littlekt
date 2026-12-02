@@ -308,6 +308,92 @@ object Standard {
         }
     }
 
+    /**
+     * Shader blocks for [com.littlekt.graphics.g3d.material.EffectMaterial]: an unlit, transparent
+     * surface shaped by a scrolling mask, distorted & eroded by a scrolling noise, colored by a
+     * ramp and faded by a fresnel term.
+     */
+    object Effect {
+        val MaterialStruct =
+            shaderStruct("Material") {
+                mapOf(
+                    "color" to ShaderStructParameterType.WgslType.vec4f,
+                    "edge_color" to ShaderStructParameterType.WgslType.vec4f,
+                    "mask_uv" to ShaderStructParameterType.WgslType.vec4f,
+                    "noise_uv" to ShaderStructParameterType.WgslType.vec4f,
+                    "dissolve" to ShaderStructParameterType.WgslType.vec4f,
+                    "params" to ShaderStructParameterType.WgslType.vec4f,
+                )
+            }
+
+        fun Material(group: Int) =
+            shaderBlock("Material") {
+                include(MaterialStruct)
+                bindGroup(group, BindingUsage.MATERIAL) {
+                    bind(0, "material", MaterialStruct, ShaderBindingType.Uniform)
+                    bindTexture2d(1, "base_color_texture")
+                    bindSampler(2, "base_color_sampler")
+                    bindTexture2d(3, "noise_texture")
+                    bindSampler(4, "noise_sampler")
+                    bindTexture2d(5, "ramp_texture")
+                    bindSampler(6, "ramp_sampler")
+                }
+            }
+
+        fun FragmentShader(layout: List<VertexAttribute>, gammaCorrect: Boolean = true) = shader {
+            val input = VertexOutputStruct(layout)
+            val output = Unlit.FragmentOutputStruct
+            include(input)
+            include(output)
+            include(CommonShaderBlocks.ColorConversionFunctions())
+            include(Material(2))
+
+            fragment {
+                main(input, output) {
+                    """
+                        var output: FragmentOutput;
+                        %noise%
+                        let mask_uv = input.uv * material.mask_uv.xy + material.mask_uv.zw;
+                        let noise_uv = input.uv * material.noise_uv.xy + material.noise_uv.zw;
+                        let noise = textureSample(noise_texture, noise_sampler, noise_uv).r;
+                        let noise_offset = textureSample(noise_texture, noise_sampler, noise_uv + vec2(0.5, 0.5)).r;
+                        let distortion = (vec2(noise, noise_offset) - vec2(0.5)) * 2.0 * material.dissolve.w;
+                        %mask%
+                        let mask_map = textureSample(base_color_texture, base_color_sampler, mask_uv + distortion);
+                        let mask = clamp(mask_map.r * mask_map.a, 0.0, 1.0);
+                        let ramp = textureSample(ramp_texture, ramp_sampler, vec2(mask, 0.5));
+                        %erosion%
+                        let erosion = clamp(material.dissolve.x + 1.0 - input.instance_color.a, 0.0, 1.0);
+                        let softness = max(material.dissolve.y, 0.0001);
+                        let threshold = mix(-softness, 1.0, erosion);
+                        let visible = smoothstep(threshold, threshold + softness, noise);
+                        let edge_start = threshold + softness;
+                        let edge_band = 1.0 - smoothstep(edge_start, edge_start + max(material.dissolve.z, 0.0001), noise);
+                        let edge = select(0.0, edge_band * smoothstep(0.0, softness, erosion), material.dissolve.z > 0.0) * material.edge_color.a;
+                        %fresnel%
+                        let n_dot_v = clamp(abs(dot(normalize(input.normal), normalize(input.view))), 0.0, 1.0);
+                        let fresnel_power = max(material.params.y, 0.0001);
+                        let fade = pow(max(n_dot_v, 0.0001), fresnel_power);
+                        let rim = pow(max(1.0 - n_dot_v, 0.0001), fresnel_power);
+                        let fresnel = select(select(1.0, fade, material.params.x > 0.5), rim, material.params.x > 1.5);
+                        %color%
+                        let base_rgb = ramp.rgb * material.color.rgb * input.color.rgb * input.instance_color.rgb;
+                        let rgb = mix(base_rgb, material.edge_color.rgb, edge);
+                        let alpha = mask * ramp.a * material.color.a * input.color.a * visible * fresnel;
+                        %alpha_cutoff%
+                        if (alpha <= material.params.z) {
+                          discard;
+                        }
+                        output.color = vec4(${if (gammaCorrect) "linear_to_sRGB(rgb)" else "rgb"}, alpha);
+                        %output%
+                        return output;
+                    """
+                        .trimIndent()
+                }
+            }
+        }
+    }
+
     object PBR {
 
         val MaterialStruct =
@@ -718,6 +804,21 @@ object Standard {
                     }
             }
 
+        /**
+         * Creates the lit PBR fragment shader. The lighting, shadows and image based lighting are
+         * shared by any material that supplies its own [materialBlock] and [surfaceInfoBlock].
+         *
+         * @param layout the vertex attributes of the mesh being rendered.
+         * @param bloomEnabled if `true`, the emissive color is written to a second color target.
+         * @param shadowsEnabled if `true`, the directional light samples the shadow map.
+         * @param fullyRough if `true`, the specular distribution assumes a roughness of `1`.
+         * @param gammaCorrect if `true`, the output color is converted from linear to sRGB.
+         * @param iblEnabled if `true`, image based lighting is added to the ambient light.
+         * @param spotShadowCount the number of spot light shadow maps sampled.
+         * @param materialBlock the material [ShaderBlock] bound at group `2`.
+         * @param surfaceInfoBlock the [ShaderBlock] that declares `fn GetSurfaceInfo(input :
+         *   VertexOutput) -> SurfaceInfo`.
+         */
         fun FragmentShader(
             layout: List<VertexAttribute>,
             bloomEnabled: Boolean = false,
@@ -726,6 +827,8 @@ object Standard {
             gammaCorrect: Boolean = true,
             iblEnabled: Boolean = false,
             spotShadowCount: Int = 0,
+            materialBlock: ShaderBlock = Material(2),
+            surfaceInfoBlock: ShaderBlock = SurfaceInfo(layout),
         ) = shader {
             val input = VertexOutputStruct(layout)
             val output = FragmentOutputStruct(bloomEnabled)
@@ -734,13 +837,13 @@ object Standard {
             include(Camera(0, 0))
             include(Lights(0, 1))
             include(ClusterLights(0, 2))
-            include(Material(2))
+            include(materialBlock)
             include(TileFunctions())
             if (shadowsEnabled) {
                 include(Shadows(0, 3))
             }
             include(Lighting(fullyRough))
-            include(SurfaceInfo(layout))
+            include(surfaceInfoBlock)
             val iblBinding = if (shadowsEnabled) 6 else 3
             if (iblEnabled) {
                 include(IBL(0, iblBinding))

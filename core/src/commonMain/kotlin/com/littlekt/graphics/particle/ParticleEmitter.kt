@@ -194,6 +194,12 @@ class ParticleEmitter(val renderer: ParticleRenderer, effect: ParticleEffect) :
         return this
     }
 
+    /**
+     * Scales the size of the particles spawned from now on, such as to fit an effect to a bigger
+     * body. Particles already alive keep their size.
+     */
+    var sizeScale: Float = 1f
+
     /** Spawns [count] particles at the next simulation. */
     fun burst(count: Int) {
         require(count >= 0) { "count can't be negative!" }
@@ -273,6 +279,7 @@ class ParticleEmitter(val renderer: ParticleRenderer, effect: ParticleEffect) :
         params[21] = count.toFloat()
         params[22] = max.toFloat()
         params[23] = Random.nextFloat() * 65536f
+        params[90] = max(0f, sizeScale)
         params[72] = if (pendingClear) 1f else 0f
         val sub = subEmitter
         params[78] =
@@ -344,7 +351,6 @@ class ParticleEmitter(val renderer: ParticleRenderer, effect: ParticleEffect) :
         params[87] = 0f
         params[88] = e.emissive
         params[89] = e.shininess
-        params[90] = 0f
         params[91] = 0f
     }
 

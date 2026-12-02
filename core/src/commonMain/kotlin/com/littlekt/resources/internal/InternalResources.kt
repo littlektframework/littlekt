@@ -17,6 +17,7 @@ import com.littlekt.graphics.g2d.font.Kerning
 import com.littlekt.graphics.g2d.font.RasterFont
 import com.littlekt.graphics.g2d.font.TtfFont
 import com.littlekt.graphics.slice
+import com.littlekt.graphics.util.TileableNoise
 import com.littlekt.graphics.webgpu.TextureFormat
 import com.littlekt.math.MutableVec4i
 import com.littlekt.util.MutableTextureAtlas
@@ -68,6 +69,7 @@ internal class InternalResources private constructor(private val context: Contex
             Pixmap(1, 1, ByteBuffer(byteArrayOf(127, 127, 255.toByte(), 0))),
         )
     }
+    val textureNoise: Texture by lazy { TileableNoise.createTexture(context.graphics.device) }
     lateinit var atlas: TextureAtlas
     private val roundedRects = mutableMapOf<Int, TextureSlice>()
     lateinit var defaultFont: BitmapFont

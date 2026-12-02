@@ -1010,7 +1010,7 @@ fn make_particle(seed: ptr<function, u32>, position: vec3f, velocity: vec3f, age
     p.position = vec4f(position + velocity * age, age);
     p.velocity = vec4f(velocity, random_range(seed, params.life_speed.xy));
     p.misc = vec4f(
-        random_range(seed, params.size_radial.xy),
+        random_range(seed, params.size_radial.xy) * params.mesh.z,
         random_range(seed, params.rotation.xy),
         random_range(seed, params.rotation.zw),
         random(seed)
