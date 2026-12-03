@@ -80,6 +80,8 @@ object CommonShaderBlocks {
                 "output_size" to ShaderStructParameterType.WgslType.vec2f,
                 "z_near" to ShaderStructParameterType.WgslType.f32,
                 "z_far" to ShaderStructParameterType.WgslType.f32,
+                "cutout" to ShaderStructParameterType.WgslType.vec4f,
+                "cutout_params" to ShaderStructParameterType.WgslType.vec4f,
             )
         }
 
@@ -277,6 +279,52 @@ object CommonShaderBlocks {
             }
         }
     }
+
+    /**
+     * Declares `fn occlusion_cutout(frag_coord: vec4f, world_pos: vec3f)`, which discards the
+     * fragments of a dithered hole around the camera's
+     * [com.littlekt.graphics.g3d.OcclusionCutout] target that are in front of it. Requires the
+     * [Camera] block.
+     */
+    fun OcclusionCutoutFunctions() =
+        shaderBlock("OcclusionCutoutFunctions") {
+            body {
+                """
+        fn occlusion_dither(p: vec2f) -> f32 {
+            var bayer = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+            let i = (u32(p.y) % 4u) * 4u + u32(p.x) % 4u;
+            return (bayer[i] + 0.5) / 16.0;
+        }
+
+        fn occlusion_cutout(frag_coord: vec4f, world_pos: vec3f) {
+            let strength = camera.cutout_params.w;
+            if (strength <= 0.0) {
+                return;
+            }
+            let target_pos = camera.cutout.xyz;
+            let margin = camera.cutout_params.y;
+            let depth = distance(camera.position, target_pos) - margin - distance(camera.position, world_pos);
+            if (depth <= 0.0) {
+                return;
+            }
+            let clip = camera.proj * camera.view * vec4f(target_pos, 1.0);
+            if (clip.w <= 0.0) {
+                return;
+            }
+            let ndc = clip.xy / clip.w;
+            let center = vec2f((ndc.x * 0.5 + 0.5) * camera.output_size.x, (0.5 - ndc.y * 0.5) * camera.output_size.y);
+            let radius = max(camera.cutout.w * camera.output_size.y, 1.0);
+            let softness = clamp(camera.cutout_params.x, 0.001, 1.0);
+            let edge = 1.0 - smoothstep(1.0 - softness, 1.0, distance(frag_coord.xy, center) / radius);
+            let near = smoothstep(0.0, max(camera.cutout_params.z, 0.001), depth);
+            if (edge * near * strength > occlusion_dither(frag_coord.xy)) {
+                discard;
+            }
+        }
+        """
+                    .trimIndent()
+            }
+        }
 
     fun ColorConversionFunctions(useApproximateSrgb: Boolean = true, gamma: Float = 2.2f) =
         shaderBlock("ColorConversionFunctions") {

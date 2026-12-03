@@ -41,6 +41,8 @@ import kotlin.math.min
  * @param mapping how the layer textures are mapped onto the mesh.
  * @param layerSamplerDescriptor the [SamplerDescriptor] of the sampler shared by every layer
  *   texture.
+ * @param occlusionCutout if `true`, the material is cut by the
+ *   [com.littlekt.graphics.g3d.PBREnvironment.occlusionCutout] where it hides the cutout's target.
  * @property layers the layers to blend, from `1` to [MAX_LAYERS].
  * @property controlTexture the texture whose RGBA channels are the weights of each layer.
  * @property weightSource where the layer weights are read from.
@@ -77,6 +79,7 @@ class LayeredMaterial(
     override val depthWrite: Boolean = true,
     override val depthCompareFunction: CompareFunction = CompareFunction.LESS,
     layerSamplerDescriptor: SamplerDescriptor = DEFAULT_LAYER_SAMPLER,
+    override val occlusionCutout: Boolean = false,
 ) : Material() {
 
     init {

@@ -33,6 +33,7 @@ class PBRMaterial(
     override val depthWrite: Boolean = true,
     override val depthCompareFunction: CompareFunction = CompareFunction.LESS,
     override val skinned: Boolean = false,
+    override val occlusionCutout: Boolean = false,
 ) : Material() {
     val isFullyRough: Boolean = roughnessFactor == 1f && metallicRoughnessTexture == null
 

@@ -38,6 +38,7 @@ class PBRMaterialPipelineProvider : BaseMaterialPipelineProvider<PBRMaterial>() 
                 gammaCorrect = !colorFormat.srgb && !colorFormat.hdr,
                 iblEnabled = (environment as? PBREnvironment)?.environmentMap != null,
                 spotShadowCount = (environment as? PBREnvironment)?.spotShadowMap?.count ?: 0,
+                occlusionCutout = material.occlusionCutout,
             )
         return createLitMaterialPipeline(
             device,

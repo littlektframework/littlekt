@@ -815,6 +815,8 @@ object Standard {
          * @param gammaCorrect if `true`, the output color is converted from linear to sRGB.
          * @param iblEnabled if `true`, image based lighting is added to the ambient light.
          * @param spotShadowCount the number of spot light shadow maps sampled.
+         * @param occlusionCutout if `true`, fragments hiding the camera's occlusion cutout target are
+         *   discarded in a dithered hole.
          * @param materialBlock the material [ShaderBlock] bound at group `2`.
          * @param surfaceInfoBlock the [ShaderBlock] that declares `fn GetSurfaceInfo(input :
          *   VertexOutput) -> SurfaceInfo`.
@@ -829,6 +831,7 @@ object Standard {
             spotShadowCount: Int = 0,
             materialBlock: ShaderBlock = Material(2),
             surfaceInfoBlock: ShaderBlock = SurfaceInfo(layout),
+            occlusionCutout: Boolean = false,
         ) = shader {
             val input = VertexOutputStruct(layout)
             val output = FragmentOutputStruct(bloomEnabled)
@@ -853,12 +856,16 @@ object Standard {
                 include(SpotShadows(0, if (iblEnabled) iblBinding + 5 else iblBinding, spotShadowCount))
             }
             include(CommonShaderBlocks.ColorConversionFunctions())
+            if (occlusionCutout) {
+                include(CommonShaderBlocks.OcclusionCutoutFunctions())
+            }
 
             fragment {
                 main(input, output) {
                     """
                         %surface%
                         let surface = GetSurfaceInfo(input);
+                        ${if (occlusionCutout) "occlusion_cutout(input.position, input.world_pos);" else ""}
     
                         // reflectance equation
                         var Lo = vec3(0.0, 0.0, 0.0);

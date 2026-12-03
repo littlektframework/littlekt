@@ -32,6 +32,13 @@ abstract class Material : Releasable {
     abstract val skinned: Boolean
 
     /**
+     * If `true`, a lit material is cut by the
+     * [com.littlekt.graphics.g3d.PBREnvironment.occlusionCutout] where it hides the cutout's target.
+     */
+    open val occlusionCutout: Boolean
+        get() = false
+
+    /**
      * If `true` then the material is ready for rendering. This defaults to the [baseColorTexture]
      * being loaded.
      */
@@ -52,6 +59,7 @@ abstract class Material : Releasable {
             result = 31 * result + depthWrite.hashCode()
             result = 31 * result + depthCompareFunction.hashCode()
             result = 31 * result + skinned.hashCode()
+            result = 31 * result + occlusionCutout.hashCode()
             result
         }
 

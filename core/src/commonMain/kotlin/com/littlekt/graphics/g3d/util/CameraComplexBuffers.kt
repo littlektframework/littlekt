@@ -15,7 +15,7 @@ import kotlin.time.Duration
  * @date 2/5/2025
  */
 class CameraComplexBuffers(val device: Device) : CameraBuffersViaCamera {
-    private val camFloatBuffer = FloatBuffer(BUFFER_SIZE) // 56 floats required
+    private val camFloatBuffer = FloatBuffer(BUFFER_SIZE)
 
     /**
      * The [GPUBuffer] that holds the camera data.
@@ -64,6 +64,6 @@ class CameraComplexBuffers(val device: Device) : CameraBuffersViaCamera {
 
     companion object {
         /** Size in total floats (NOT BYTE SIZE). */
-        const val BUFFER_SIZE = 56
+        const val BUFFER_SIZE = 64
     }
 }

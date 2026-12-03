@@ -24,6 +24,7 @@
 
 ### Changes
 
+- Add `OcclusionCutout` on `PBREnvironment` to cut a dithered hole through `occlusionCutout` materials that hide a target.
 - Add `EffectMaterial` & `EffectMaterialPipelineProvider` for mesh vfx with a scrolling mask, noise distortion & erosion, edge glow, a color ramp, fresnel and additive or alpha blending.
 - Add `LayeredMaterial` & `LayeredMaterialPipelineProvider` to blend up to 4 PBR layers by a control texture or vertex colors, with height blending, triplanar or world mapping, anti tiling and macro variation.
 - Add `materialBlock` & `surfaceInfoBlock` to `Standard.PBR.FragmentShader` so other materials can reuse PBR lighting.

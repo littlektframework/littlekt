@@ -54,6 +54,7 @@ class LayeredMaterialPipelineProvider : BaseMaterialPipelineProvider<LayeredMate
                 spotShadowCount = spotShadowCount,
                 materialBlock = LayeredShaders.Material(2, features),
                 surfaceInfoBlock = LayeredShaders.SurfaceInfo(layout.attributes, features),
+                occlusionCutout = material.occlusionCutout,
             )
         return createLitMaterialPipeline(
             device,

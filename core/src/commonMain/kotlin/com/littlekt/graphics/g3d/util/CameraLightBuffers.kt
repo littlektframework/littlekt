@@ -2,6 +2,7 @@ package com.littlekt.graphics.g3d.util
 
 import com.littlekt.file.FloatBuffer
 import com.littlekt.graphics.Camera
+import com.littlekt.graphics.g3d.OcclusionCutout
 import com.littlekt.graphics.g3d.ibl.EnvironmentMap
 import com.littlekt.graphics.g3d.shadow.DirectionalShadowMap
 import com.littlekt.graphics.g3d.shadow.SpotShadowMap
@@ -24,7 +25,7 @@ class CameraLightBuffers(
     val environmentMap: EnvironmentMap? = null,
     val spotShadowMap: SpotShadowMap? = null,
 ) : CameraBuffersViaCamera {
-    private val camFloatBuffer = FloatBuffer(BUFFER_SIZE) // 56 floats required
+    private val camFloatBuffer = FloatBuffer(BUFFER_SIZE)
 
     /**
      * The [GPUBuffer] that holds the camera data.
@@ -44,6 +45,9 @@ class CameraLightBuffers(
 
     /** The camera uniform bind group. */
     private var bindGroups = mutableMapOf<Int, BindGroup>()
+
+    /** The hole cut through occluders in this view, written with the camera. */
+    var occlusionCutout: OcclusionCutout? = null
 
     override val bindingUsage: BindingUsage = run {
         var usage = BindingUsage.CAMERA or BindingUsage.LIGHT or BindingUsage.CLUSTER_LIGHTS
@@ -96,6 +100,19 @@ class CameraLightBuffers(
         camFloatBuffer.put(camera.virtualHeight)
         camFloatBuffer.put(camera.near)
         camFloatBuffer.put(camera.far)
+        val cutout = occlusionCutout
+        if (cutout != null) {
+            camFloatBuffer.put(cutout.target.x)
+            camFloatBuffer.put(cutout.target.y)
+            camFloatBuffer.put(cutout.target.z)
+            camFloatBuffer.put(cutout.radius)
+            camFloatBuffer.put(cutout.softness)
+            camFloatBuffer.put(cutout.margin)
+            camFloatBuffer.put(cutout.depthFade)
+            camFloatBuffer.put(cutout.strength)
+        } else {
+            for (i in 0 until CUTOUT_FLOATS) camFloatBuffer.put(0f)
+        }
         device.queue.writeBuffer(cameraUniformBuffer, camFloatBuffer)
     }
 
@@ -106,6 +123,8 @@ class CameraLightBuffers(
 
     companion object {
         /** Size in total floats (NOT BYTE SIZE). */
-        const val BUFFER_SIZE = 56
+        const val BUFFER_SIZE = 64
+
+        private const val CUTOUT_FLOATS = 8
     }
 }

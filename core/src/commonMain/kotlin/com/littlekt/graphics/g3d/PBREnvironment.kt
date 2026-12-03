@@ -67,6 +67,9 @@ class PBREnvironment(override val buffers: CameraLightBuffers) : Environment(buf
     val spotShadowMap: SpotShadowMap?
         get() = buffers.spotShadowMap
 
+    /** The hole cut through the materials made with `occlusionCutout` that hide its target. */
+    val occlusionCutout: OcclusionCutout = OcclusionCutout()
+
     /** The [EnvironmentMap] used for image based lighting, if any. */
     val environmentMap: EnvironmentMap?
         get() = buffers.environmentMap
@@ -86,6 +89,7 @@ class PBREnvironment(override val buffers: CameraLightBuffers) : Environment(buf
         camera: Camera,
         dt: Duration,
     ) {
+        (view as? CameraLightBuffers)?.occlusionCutout = occlusionCutout
         super.updateView(index, view, camera, dt)
         if (index == 0) {
             updateLights()
