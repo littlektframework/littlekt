@@ -501,9 +501,9 @@ class LayeredMaterial(
         private const val MIN_TRANSITION = 0.001f
 
         private fun put(buffer: FloatBuffer, index: Int, value: Float): Int {
-            if (buffer[index] == value) return 0
+            val old = buffer[index]
             buffer[index] = value
-            return 1
+            return if (buffer[index] == old) 0 else 1
         }
 
         internal fun writeUniforms(
