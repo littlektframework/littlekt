@@ -58,7 +58,9 @@ class WebGPUContext(override val configuration: JsConfiguration, gpuAdapter: GPU
 
     private lateinit var listener: ContextListener
     private var closed = false
-    private var lastFrameTime = 0.0
+    private var nextFrameTime = 0.0
+    private var lastCallbackTime = 0.0
+    private var callbackInterval = 0.0
     private var lastMode: WindowMode = WindowMode.Windowed
     private var lastContentScale = 1f
 
@@ -119,12 +121,22 @@ class WebGPUContext(override val configuration: JsConfiguration, gpuAdapter: GPU
     }
 
     private fun update(now: Double) {
-        val limit = frameRateLimit
-        if (limit != null && lastFrameTime > 0.0 && now - lastFrameTime < 1000.0 / limit - 1.0) {
-            kotlinx.browser.window.requestAnimationFrame(::update)
-            return
+        if (lastCallbackTime > 0.0) {
+            val gap = (now - lastCallbackTime).coerceIn(0.0, MAX_CALLBACK_GAP)
+            callbackInterval =
+                if (callbackInterval == 0.0) gap else callbackInterval + (gap - callbackInterval) * 0.1
         }
-        lastFrameTime = now
+        lastCallbackTime = now
+        val limit = frameRateLimit
+        if (limit != null) {
+            val interval = 1000.0 / limit
+            if (now + callbackInterval * 0.5 < nextFrameTime) {
+                kotlinx.browser.window.requestAnimationFrame(::update)
+                return
+            }
+            nextFrameTime =
+                if (now - nextFrameTime > interval) now + interval else nextFrameTime + interval
+        }
         val scale = window.contentScale
         if (scale != lastContentScale) {
             lastContentScale = scale
@@ -228,3 +240,5 @@ class WebGPUContext(override val configuration: JsConfiguration, gpuAdapter: GPU
 private fun ((Duration) -> Unit).invokeBoxed(boxedDt: Any) {
     (this as (Any) -> Unit).invoke(boxedDt)
 }
+
+private const val MAX_CALLBACK_GAP = 100.0

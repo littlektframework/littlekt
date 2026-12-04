@@ -98,6 +98,7 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
 
     private var started = false
     private var inFrame = false
+    private var nextFrameTime = 0L
     private var resizePending = false
 
     init {
@@ -289,9 +290,12 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
 
     private fun limitFrameRate(frameStart: Long) {
         val limit = frameRateLimit ?: return
-        val end = frameStart + 1_000_000_000L / limit
+        val interval = 1_000_000_000L / limit
+        nextFrameTime =
+            if (frameStart - nextFrameTime > interval) frameStart + interval
+            else nextFrameTime + interval
         while (true) {
-            val remaining = end - System.nanoTime()
+            val remaining = nextFrameTime - System.nanoTime()
             if (remaining <= 0L) break
             if (remaining > 2_000_000L) Thread.sleep((remaining - 1_000_000L) / 1_000_000L)
             else Thread.onSpinWait()

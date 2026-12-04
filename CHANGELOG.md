@@ -39,6 +39,7 @@
 - Add `Model.copy()` with its own skins & independently playable animations.
 - Add `Animation.copy()` & `Skin.copy(root, joint)`.
 - Add `PBRMaterialFallbackStrategy` & use it in `GltfLoaderPbrConfig`.
+- Fix `Context.frameRateLimit` dropping to well under the limit when the screen's refresh rate isn't a multiple of it.
 - Fix particles from `ParticleEmitter.burst` being smeared along the line from where the emitter last emitted.
 - Fix `Node3D.destroy()` never returning for a node with children.
 - Fix `Node3D.copy()` applying the transform of nested children twice.
