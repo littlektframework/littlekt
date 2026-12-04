@@ -130,11 +130,11 @@ abstract class LocalVfs(context: Context, logger: Logger, baseDir: String) :
         }
         val ref =
             if (baseDir.endsWith("/")) {
-                SequenceAssetRef("$baseDir$assetPath")
+                SequenceAssetRef("$baseDir$assetPath".pathInfo.normalize())
             } else if (baseDir.isNotBlank()) {
-                SequenceAssetRef("$baseDir/$assetPath")
+                SequenceAssetRef("$baseDir/$assetPath".pathInfo.normalize())
             } else {
-                SequenceAssetRef(assetPath)
+                SequenceAssetRef(assetPath.pathInfo.normalize())
             }
         val awaitedAsset = AwaitedAsset(ref)
         awaitedAssetsChannel.send(awaitedAsset)
