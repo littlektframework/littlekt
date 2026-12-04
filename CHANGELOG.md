@@ -39,6 +39,7 @@
 - Add `Model.copy()` with its own skins & independently playable animations.
 - Add `Animation.copy()` & `Skin.copy(root, joint)`.
 - Add `PBRMaterialFallbackStrategy` & use it in `GltfLoaderPbrConfig`.
+- Fix slow per element writes & reads of JVM buffers, which made filling vertex data several times slower than on web.
 - Fix streamed local files, such as `.glb` models, not being found in a jar's resources on the JVM.
 - Fix `Context.frameRateLimit` dropping to well under the limit when the screen's refresh rate isn't a multiple of it.
 - Fix particles from `ParticleEmitter.burst` being smeared along the line from where the emitter last emitted.

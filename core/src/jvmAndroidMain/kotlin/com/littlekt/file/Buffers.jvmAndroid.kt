@@ -6,6 +6,11 @@ import java.lang.foreign.ValueLayout
 import java.nio.ByteOrder
 import java.nio.ByteBuffer as NioByteBuffer
 
+private val BYTE: ValueLayout.OfByte = ValueLayout.JAVA_BYTE
+private val SHORT: ValueLayout.OfShort = ValueLayout.JAVA_SHORT
+private val INT: ValueLayout.OfInt = ValueLayout.JAVA_INT
+private val FLOAT: ValueLayout.OfFloat = ValueLayout.JAVA_FLOAT
+
 internal abstract class GenericBuffer<T : ValueLayout>(
     final override val capacity: Int,
     val segment: MemorySegment,
@@ -54,10 +59,10 @@ internal class ShortBufferImpl(capacity: Int) :
         put(data)
     }
 
-    private fun MemorySegment.set(i: Int, value: Short) = setAtIndex(layout, i.toLong(), value)
+    private fun MemorySegment.set(i: Int, value: Short) = setAtIndex(SHORT, i.toLong(), value)
 
     override fun get(i: Int): Short {
-        return segment.getAtIndex(layout, i.toLong())
+        return segment.getAtIndex(SHORT, i.toLong())
     }
 
     override fun set(i: Int, value: Short) {
@@ -107,10 +112,10 @@ internal class IntBufferImpl(capacity: Int) :
         put(data)
     }
 
-    private fun MemorySegment.set(i: Int, value: Int) = setAtIndex(layout, i.toLong(), value)
+    private fun MemorySegment.set(i: Int, value: Int) = setAtIndex(INT, i.toLong(), value)
 
     override fun get(i: Int): Int {
-        return segment.getAtIndex(layout, i.toLong())
+        return segment.getAtIndex(INT, i.toLong())
     }
 
     override fun set(i: Int, value: Int) {
@@ -161,10 +166,10 @@ internal class FloatBufferImpl(capacity: Int) :
         put(data)
     }
 
-    private fun MemorySegment.set(i: Int, value: Float) = setAtIndex(layout, i.toLong(), value)
+    private fun MemorySegment.set(i: Int, value: Float) = setAtIndex(FLOAT, i.toLong(), value)
 
     override fun get(i: Int): Float {
-        return segment.getAtIndex(layout, i.toLong())
+        return segment.getAtIndex(FLOAT, i.toLong())
     }
 
     override fun set(i: Int, value: Float) {
@@ -259,7 +264,7 @@ internal class ByteBufferImpl(
         putByte(data)
     }
 
-    private fun MemorySegment.set(i: Int, value: Byte) = set(layout, i.toLong(), value)
+    private fun MemorySegment.set(i: Int, value: Byte) = set(BYTE, i.toLong(), value)
 
     private fun MemorySegment.set(offset: Int, value: Int) = set(intLayout, offset.toLong(), value)
 
@@ -270,7 +275,7 @@ internal class ByteBufferImpl(
         set(shortLayout, offset.toLong(), value)
 
     override fun get(i: Int): Byte {
-        return segment.get(layout, i.toLong())
+        return segment.get(BYTE, i.toLong())
     }
 
     override fun set(i: Int, value: Byte) {
@@ -319,17 +324,17 @@ internal class ByteBufferImpl(
     }
 
     override val readUByte: Byte
-        get() = segment.get(layout, (position++).toLong())
+        get() = segment.get(BYTE, (position++).toLong())
 
     override fun getUByte(offset: Int): UByte {
-        return segment.get(layout, offset.toLong()).toUByte()
+        return segment.get(BYTE, offset.toLong()).toUByte()
     }
 
     override fun getUByteArray(startOffset: Int, endOffset: Int): ByteArray {
         check(endOffset >= startOffset) { "endOffset must be >= the startOffset!" }
         val bytes = ByteArray(endOffset - startOffset)
         for (i in startOffset until endOffset) {
-            bytes[i - startOffset] = segment.get(layout, i.toLong())
+            bytes[i - startOffset] = segment.get(BYTE, i.toLong())
         }
         position += endOffset - startOffset
         return bytes
@@ -538,7 +543,7 @@ internal class ByteBufferImpl(
     override fun getString(offset: Int, length: Int): String {
         var tag = ""
         for (i in offset until offset + length) {
-            tag += segment.get(layout, i.toLong()).toInt().toChar()
+            tag += segment.get(BYTE, i.toLong()).toInt().toChar()
         }
         return tag
     }
@@ -547,7 +552,7 @@ internal class ByteBufferImpl(
         var v = 0
         for (i in 0 until offSize) {
             v = v shl 8
-            v += segment.get(layout, (offset + i).toLong()).toInt() and 0xFF
+            v += segment.get(BYTE, (offset + i).toLong()).toInt() and 0xFF
         }
         return v
     }
