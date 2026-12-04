@@ -71,10 +71,10 @@ internal class ShortBufferImpl(capacity: Int) :
     }
 
     override fun put(data: ShortArray, srcOffset: Int, len: Int): ShortBuffer {
-        for (i in srcOffset until srcOffset + len) {
-            dirty = true
-            segment.set(position++, data[i])
-        }
+        if (len <= 0) return this
+        dirty = true
+        MemorySegment.copy(data, srcOffset, segment, SHORT, position.toLong() * Short.SIZE_BYTES, len)
+        position += len
         return this
     }
 
@@ -124,11 +124,10 @@ internal class IntBufferImpl(capacity: Int) :
     }
 
     override fun put(data: IntArray, srcOffset: Int, len: Int): IntBuffer {
+        if (len <= 0) return this
         dirty = true
-        for (i in srcOffset until srcOffset + len) {
-            dirty = true
-            segment.set(position++, data[i])
-        }
+        MemorySegment.copy(data, srcOffset, segment, INT, position.toLong() * Int.SIZE_BYTES, len)
+        position += len
         return this
     }
 

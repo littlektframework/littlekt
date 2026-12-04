@@ -139,6 +139,8 @@ class BillboardBatch(val device: Device, initialQuads: Int = 1024) : Releasable 
     private val retired = mutableListOf<GPUBuffer>()
     private var vertices = FloatBuffer(vertexCapacity * FLOATS_PER_VERTEX)
     private var indices = IntBuffer(indexCapacity)
+    private var vertexData = FloatArray(vertexCapacity * FLOATS_PER_VERTEX)
+    private var indexData = IntArray(indexCapacity)
     private var vertexCount = 0
     private var indexCount = 0
     private var gpuVertexOffset = 0
@@ -452,6 +454,13 @@ class BillboardBatch(val device: Device, initialQuads: Int = 1024) : Releasable 
         if (gpuVertexOffset + vertexCount > vertexCapacity || gpuIndexOffset + indexCount > indexCapacity) {
             growGpuBuffers()
         }
+        val vertexFloats = vertexCount * FLOATS_PER_VERTEX
+        if (vertexFloats > vertices.capacity) {
+            vertices = FloatBuffer(max(vertices.capacity * 2, vertexFloats))
+        }
+        if (indexCount > indices.capacity) indices = IntBuffer(max(indices.capacity * 2, indexCount))
+        vertices.put(vertexData, dstOffset = 0, srcOffset = 0, len = vertexFloats)
+        indices.put(indexData, dstOffset = 0, srcOffset = 0, len = indexCount)
         device.queue.writeBuffer(
             vertexBuffer,
             vertices,
@@ -641,15 +650,15 @@ class BillboardBatch(val device: Device, initialQuads: Int = 1024) : Releasable 
         v: Float,
     ) {
         val o = vertexCount * FLOATS_PER_VERTEX
-        vertices[o] = x
-        vertices[o + 1] = y
-        vertices[o + 2] = z
-        vertices[o + 3] = r
-        vertices[o + 4] = g
-        vertices[o + 5] = b
-        vertices[o + 6] = a
-        vertices[o + 7] = u
-        vertices[o + 8] = v
+        vertexData[o] = x
+        vertexData[o + 1] = y
+        vertexData[o + 2] = z
+        vertexData[o + 3] = r
+        vertexData[o + 4] = g
+        vertexData[o + 5] = b
+        vertexData[o + 6] = a
+        vertexData[o + 7] = u
+        vertexData[o + 8] = v
         vertexCount++
     }
 
@@ -663,21 +672,17 @@ class BillboardBatch(val device: Device, initialQuads: Int = 1024) : Releasable 
     }
 
     private fun putIndex(index: Int) {
-        indices[indexCount++] = index
+        indexData[indexCount++] = index
     }
 
     private fun ensureRoom(vertexAmount: Int, indexAmount: Int) {
         val neededVertices = (vertexCount + vertexAmount) * FLOATS_PER_VERTEX
-        if (neededVertices > vertices.capacity) {
-            val grown = FloatBuffer(max(vertices.capacity * 2, neededVertices))
-            for (i in 0 until vertexCount * FLOATS_PER_VERTEX) grown[i] = vertices[i]
-            vertices = grown
+        if (neededVertices > vertexData.size) {
+            vertexData = vertexData.copyOf(max(vertexData.size * 2, neededVertices))
         }
         val neededIndices = indexCount + indexAmount
-        if (neededIndices > indices.capacity) {
-            val grown = IntBuffer(max(indices.capacity * 2, neededIndices))
-            for (i in 0 until indexCount) grown[i] = indices[i]
-            indices = grown
+        if (neededIndices > indexData.size) {
+            indexData = indexData.copyOf(max(indexData.size * 2, neededIndices))
         }
     }
 
