@@ -260,6 +260,35 @@ internal class GltfVec4fAccessor(accessor: GltfAccessor) : GltfAccessorDataStrea
 }
 
 /**
+ * Utility class to retrieve vertex colors from an accessor. The provided accessor must be of type
+ * VEC3 or VEC4, with float or normalized unsigned byte / short components; a VEC3 color is opaque.
+ *
+ * @param accessor [GltfAccessor] to use.
+ */
+internal class GltfColorAccessor(accessor: GltfAccessor) : GltfAccessorDataStream(accessor) {
+    private val hasAlpha = accessor.type == GltfAccessorType.Vec4
+
+    init {
+        if (accessor.type != GltfAccessorType.Vec3 && accessor.type != GltfAccessorType.Vec4) {
+            throw IllegalArgumentException(
+                "GltfColorAccessor requires accessor type ${GltfAccessorType.Vec3.value} or ${GltfAccessorType.Vec4.value}, provided was ${accessor.type}"
+            )
+        }
+    }
+
+    fun next(): MutableVec4f = next(MutableVec4f())
+
+    fun next(result: MutableVec4f): MutableVec4f {
+        result.x = nextFloat()
+        result.y = nextFloat()
+        result.z = nextFloat()
+        result.w = if (hasAlpha) nextFloat() else 1f
+        advance()
+        return result
+    }
+}
+
+/**
  * Utility class to retrieve Vec4 int values from an accessor. The provided accessor must have a non
  * floating point component type (byte, short or int either signed or unsigned) and must be of type
  * VEC4.

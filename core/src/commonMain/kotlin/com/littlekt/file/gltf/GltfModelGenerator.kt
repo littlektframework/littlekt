@@ -269,7 +269,7 @@ private class GltfModelGenerator(val gltfFile: GltfData) {
         val texCoordAccessor =
             if (texCoordGltfAccessor != null) GltfVec2fAccessor(texCoordGltfAccessor) else null
         val colorAccessor =
-            if (colorGltfAccessor != null) GltfVec4fAccessor(colorGltfAccessor) else null
+            if (colorGltfAccessor != null) GltfColorAccessor(colorGltfAccessor) else null
         val jointAccessor =
             if (jointGltfAccessor != null) GltfVec4iAccessor(jointGltfAccessor) else null
         val weightAccessor =

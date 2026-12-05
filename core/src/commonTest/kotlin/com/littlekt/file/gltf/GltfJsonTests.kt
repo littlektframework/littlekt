@@ -7,6 +7,7 @@ import com.littlekt.graphics.webgpu.FilterMode
 import com.littlekt.graphics.webgpu.IndexFormat
 import com.littlekt.graphics.webgpu.PrimitiveTopology
 import com.littlekt.math.MutableVec3f
+import com.littlekt.math.MutableVec4f
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -446,6 +447,33 @@ class GltfJsonTests {
     fun test_accessor_type_mismatch_throws() {
         assertFailsWith<IllegalArgumentException> { GltfVec3fAccessor(triangle().accessors[0]) }
         assertFailsWith<IllegalArgumentException> { GltfIntAccessor(triangle().accessors[1]) }
+    }
+
+    @Test
+    fun test_color_accessor_reads_vec3_as_opaque() {
+        val accessor = GltfColorAccessor(accessor(5126, "VEC3", 2, floats(0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f)))
+        val color = MutableVec4f()
+        accessor.next(color)
+        assertEquals(MutableVec4f(0.1f, 0.2f, 0.3f, 1f), color)
+        accessor.next(color)
+        assertEquals(MutableVec4f(0.4f, 0.5f, 0.6f, 1f), color)
+    }
+
+    @Test
+    fun test_color_accessor_reads_vec4_alpha() {
+        val accessor = GltfColorAccessor(accessor(5126, "VEC4", 1, floats(0.1f, 0.2f, 0.3f, 0.4f)))
+        assertEquals(MutableVec4f(0.1f, 0.2f, 0.3f, 0.4f), accessor.next())
+    }
+
+    @Test
+    fun test_color_accessor_normalizes_unsigned_bytes() {
+        val accessor = GltfColorAccessor(accessor(5121, "VEC3", 1, byteArrayOf(255.toByte(), 0, 51, 0)))
+        assertEquals(MutableVec4f(1f, 0f, 0.2f, 1f), accessor.next())
+    }
+
+    @Test
+    fun test_color_accessor_rejects_other_types() {
+        assertFailsWith<IllegalArgumentException> { GltfColorAccessor(accessor(5126, "VEC2", 1, floats(0f, 0f))) }
     }
 
     @Test

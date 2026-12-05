@@ -41,6 +41,7 @@
 - Add `PBRMaterialFallbackStrategy` & use it in `GltfLoaderPbrConfig`.
 - Speed up `BillboardBatch` by filling its vertices & indices in plain arrays and copying them to the GPU buffers in bulk on flush.
 - Speed up `IntBuffer` & `ShortBuffer` array puts on the JVM with bulk copies.
+- Fix glTF meshes with three component vertex colors failing to load.
 - Fix slow per element writes & reads of JVM buffers, which made filling vertex data several times slower than on web.
 - Fix streamed local files, such as `.glb` models, not being found in a jar's resources on the JVM.
 - Fix `Context.frameRateLimit` dropping to well under the limit when the screen's refresh rate isn't a multiple of it.
