@@ -225,4 +225,96 @@ class AnimationTests {
         assertSame(copy.animations[0], copy.currentAnimation)
         assertEquals(null, model.currentAnimation)
     }
+
+    private fun bodyClip(name: String, legs: Node3D, spine: Node3D, legsX: Float, spineX: Float): Animation {
+        val anim = Animation(name)
+        listOf(legs to legsX, spine to spineX).forEach { (node, x) ->
+            val channel = TranslationAnimationChannel(name, AnimatedTransformGroup(node))
+            channel.keys.put(0f, TranslationKey(0f, Vec3f(x, 0f, 0f)))
+            channel.keys.put(1f, TranslationKey(1f, Vec3f(x, 0f, 0f)))
+            anim.channels += channel
+        }
+        anim.prepareAnimation()
+        return anim
+    }
+
+    private inner class Body {
+        val legs = Node3D().apply { name = "legs" }
+        val spine = Node3D().apply { name = "spine" }
+        val arm = Node3D().apply { name = "arm" }
+        val run = bodyClip("run", legs, spine, 1f, 1f)
+        val swing = bodyClip("swing", legs, spine, 10f, 10f)
+        val model = Model().apply { animations += listOf(run, swing) }
+
+        init {
+            model.addChild(legs)
+            model.addChild(spine)
+            spine.addChild(arm)
+        }
+    }
+
+    @Test
+    fun test_layer_poses_only_masked_nodes() {
+        val body = Body()
+        body.model.play("run", fade = Duration.ZERO)
+        body.model.playLayer("swing", body.model.maskOf("spine"), fade = Duration.ZERO)
+        body.model.updateAnimations(16.milliseconds)
+        assertNear(1f, body.legs.position.x)
+        assertNear(10f, body.spine.position.x)
+        assertSame(body.run, body.model.currentAnimation)
+        assertSame(body.swing, body.model.layerAnimation)
+    }
+
+    @Test
+    fun test_layer_fades_in_and_out() {
+        val body = Body()
+        val model = body.model
+        model.play("run", fade = Duration.ZERO)
+        model.playLayer("swing", model.maskOf("spine"), fade = 1.seconds)
+        model.updateAnimations(0.5.seconds)
+        assertNear(5.5f, body.spine.position.x)
+        assertNear(1f, body.legs.position.x)
+        model.updateAnimations(0.5.seconds)
+        assertNear(10f, body.spine.position.x)
+
+        model.stopLayer(1.seconds)
+        model.updateAnimations(0.5.seconds)
+        assertNear(5.5f, body.spine.position.x)
+        model.updateAnimations(0.5.seconds)
+        assertNear(1f, body.spine.position.x)
+        assertEquals(null, model.layerAnimation)
+    }
+
+    @Test
+    fun test_layer_over_no_base_clip_mixes_with_rest_pose() {
+        val body = Body()
+        body.model.disableAllAnimations()
+        body.model.playLayer("swing", body.model.maskOf("spine"), fade = 1.seconds)
+        body.model.updateAnimations(0.25.seconds)
+        assertNear(2.5f, body.spine.position.x)
+        assertNear(0f, body.legs.position.x)
+    }
+
+    @Test
+    fun test_play_moves_layer_clip_back_to_base() {
+        val body = Body()
+        val model = body.model
+        model.play("run", fade = Duration.ZERO)
+        model.playLayer("swing", model.maskOf("spine"), fade = Duration.ZERO)
+        model.updateAnimations(16.milliseconds)
+        model.play("swing", fade = Duration.ZERO)
+        model.updateAnimations(16.milliseconds)
+        assertEquals(null, model.layerAnimation)
+        assertNear(10f, body.legs.position.x)
+        assertNear(10f, body.spine.position.x)
+    }
+
+    @Test
+    fun test_mask_of_includes_children() {
+        val body = Body()
+        val mask = body.model.maskOf("spine")
+        assertTrue(body.spine in mask && body.arm in mask)
+        assertFalse(body.legs in mask)
+        assertTrue(body.model.maskOf("missing").isEmpty())
+    }
 }

@@ -180,6 +180,30 @@ class Animation(val name: String?) {
         }
     }
 
+    internal fun resetLayer(mask: Set<Node3D>) {
+        for (i in animationNodes.indices) {
+            val node = animationNodes[i]
+            if (node is AnimatedTransformGroup && node.target in mask) node.resetBlend()
+        }
+    }
+
+    internal fun blendLayer(weight: Float, totalWeight: Float, mask: Set<Node3D>) {
+        evaluate(progress)
+        for (i in animationNodes.indices) {
+            val node = animationNodes[i]
+            if (node is AnimatedTransformGroup && node.target in mask) {
+                node.layerTransform(weight, totalWeight)
+            }
+        }
+    }
+
+    internal fun applyLayer(totalWeight: Float, mask: Set<Node3D>) {
+        for (i in animationNodes.indices) {
+            val node = animationNodes[i]
+            if (node is AnimatedTransformGroup && node.target in mask) node.applyBlend(totalWeight)
+        }
+    }
+
     internal fun shareBlends(
         transforms: MutableMap<Node3D, TransformBlend>,
         morphs: MutableMap<MeshPrimitive, MorphBlend>,
@@ -432,6 +456,10 @@ class AnimatedTransformGroup(val target: Node3D) : AnimationNode {
         blend.apply(totalWeight)
     }
 
+    internal fun layerTransform(weight: Float, totalWeight: Float) {
+        blend.layer(animTranslation, animRotation, animScale, weight, totalWeight)
+    }
+
     override fun setTranslation(translation: Vec3f) {
         animTranslation.set(translation)
     }
@@ -516,6 +544,25 @@ internal class TransformBlend(
         scale.y += s.y * w
         scale.z += s.z * w
         weight += w
+    }
+
+    /**
+     * Mixes a layer's pose over the blend so far, filled to [totalWeight] with the rest pose: the
+     * result is the blend times `1 - w` plus the layer's pose times [w].
+     */
+    fun layer(t: Vec3f, r: Quaternion, s: Vec3f, w: Float, totalWeight: Float) {
+        if (w <= 0f) return
+        if (totalWeight > weight) add(restTranslation, restRotation, restScale, totalWeight - weight)
+        val full = weight
+        val keep = (1f - w).coerceAtLeast(0f)
+        translation.scale(keep)
+        rotation.x *= keep
+        rotation.y *= keep
+        rotation.z *= keep
+        rotation.w *= keep
+        scale.scale(keep)
+        weight *= keep
+        add(t, r, s, w.coerceAtMost(1f) * full)
     }
 
     fun apply(totalWeight: Float) {

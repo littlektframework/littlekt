@@ -24,6 +24,7 @@
 
 ### Changes
 
+- Add `Model.playLayer` & `stopLayer` to play a clip over the others on only a mask of nodes, such as an attack on the upper body while the legs run, with `maskOf` to build the mask.
 - Add `OcclusionCutout` on `PBREnvironment` to cut a dithered hole through `occlusionCutout` materials that hide a target.
 - Add `EffectMaterial` & `EffectMaterialPipelineProvider` for mesh vfx with a scrolling mask, noise distortion & erosion, edge glow, a color ramp, fresnel and additive or alpha blending.
 - Add `LayeredMaterial` & `LayeredMaterialPipelineProvider` to blend up to 4 PBR layers by a control texture or vertex colors, with height blending, triplanar or world mapping, anti tiling and macro variation.

@@ -61,6 +61,21 @@ open class Model : Node3D(), Releasable {
     var currentAnimation: Animation? = null
         private set
 
+    /** The clip [playLayer] plays over the others, or `null` once its layer has faded out. */
+    var layerAnimation: Animation? = null
+        private set
+
+    /** The nodes [layerAnimation] poses. */
+    var layerMask: Set<Node3D> = emptySet()
+        private set
+
+    /** The weight [layerAnimation] is mixed over the other clips with, from 0 to 1. */
+    var layerWeight = 0f
+        private set
+
+    private var layerTarget = 0f
+    private var layerRate = 0f
+
     private val transformBlends = mutableMapOf<Node3D, TransformBlend>()
     private val morphBlends = mutableMapOf<MeshPrimitive, MorphBlend>()
     private var sharedAnimations = 0
@@ -103,17 +118,108 @@ open class Model : Node3D(), Releasable {
         restart: Boolean = false,
     ): Animation {
         require(animations.contains(animation)) { "Animation is not one of this model's animations!" }
-        if (restart || animation.weight <= 0f || animation.isFinished) animation.reset()
+        val wasLayer = animation === layerAnimation
+        if (wasLayer) clearLayer()
+        if (restart || (animation.weight <= 0f && !wasLayer) || animation.isFinished) animation.reset()
         animation.loop = loop
         currentAnimation = animation
         animations.fastForEach { fadeTo(it, if (it === animation) 1f else 0f, fade) }
         return animation
     }
 
-    /** Fades every clip out over [fade]. */
+    /** Fades every clip out over [fade], the layer's too. */
     fun stop(fade: Duration = defaultFade) {
         currentAnimation = null
         animations.fastForEach { fadeTo(it, 0f, fade) }
+        stopLayer(fade)
+    }
+
+    /**
+     * Plays the clip named [name] over the others on only the nodes in [mask].
+     *
+     * @see playLayer
+     */
+    fun playLayer(
+        name: String,
+        mask: Set<Node3D>,
+        loop: Boolean = false,
+        fade: Duration = defaultFade,
+        restart: Boolean = false,
+    ): Animation {
+        val animation = findAnimation(name) ?: error("Model has no animation named '$name'!")
+        return playLayer(animation, mask, loop, fade, restart)
+    }
+
+    /**
+     * Plays [animation] over the other clips on only the nodes in [mask], fading it in over [fade],
+     * such as an attack on the upper body while the legs keep running. It replaces any clip already
+     * on the layer, and leaves the clips [play] blends; [play] of the layer's clip moves it back to
+     * them. A clip that isn't already playing, or that has finished, starts from its beginning.
+     *
+     * @param animation one of [animations]
+     * @param mask the nodes to pose, such as [maskOf] the spine
+     * @param loop whether the clip wraps around at its end or holds its last pose
+     * @param fade the time to fade in over, or [Duration.ZERO] to switch at once
+     * @param restart whether to start the clip from its beginning even if it's already playing
+     * @return [animation]
+     */
+    fun playLayer(
+        animation: Animation,
+        mask: Set<Node3D>,
+        loop: Boolean = false,
+        fade: Duration = defaultFade,
+        restart: Boolean = false,
+    ): Animation {
+        require(animations.contains(animation)) { "Animation is not one of this model's animations!" }
+        val playing = animation === layerAnimation || animation.weight > 0f
+        if (restart || !playing || animation.isFinished) animation.reset()
+        if (layerAnimation == null) layerWeight = if (animation.weight > 0f) animation.weight.coerceAtMost(1f) else 0f
+        if (animation === currentAnimation) currentAnimation = null
+        animation.weight = 0f
+        animation.fadeTarget = 0f
+        animation.fadeRate = 0f
+        animation.loop = loop
+        layerAnimation = animation
+        layerMask = mask
+        layerTarget = 1f
+        layerRate = if (fade <= Duration.ZERO) 0f else (1f - layerWeight) / fade.seconds
+        if (layerRate == 0f) layerWeight = 1f
+        return animation
+    }
+
+    /** Fades the layer's clip out over [fade]. */
+    fun stopLayer(fade: Duration = defaultFade) {
+        if (layerAnimation == null) return
+        layerTarget = 0f
+        if (fade <= Duration.ZERO) clearLayer() else layerRate = layerWeight / fade.seconds
+    }
+
+    /** @return [root] and every node below it, as a mask for [playLayer] */
+    fun maskOf(root: Node3D): Set<Node3D> = mutableSetOf<Node3D>().also { collect(root, it) }
+
+    /**
+     * @return the first node named [rootName] and every node below it, as a mask for [playLayer],
+     *   or an empty mask if there's none
+     */
+    fun maskOf(rootName: String): Set<Node3D> = findNamed(this, rootName)?.let { maskOf(it) } ?: emptySet()
+
+    private fun collect(node: Node3D, into: MutableSet<Node3D>) {
+        into += node
+        node.children.fastForEach { collect(it, into) }
+    }
+
+    private fun findNamed(node: Node3D, name: String): Node3D? {
+        if (node.name == name) return node
+        node.children.fastForEach { child -> findNamed(child, name)?.let { return it } }
+        return null
+    }
+
+    private fun clearLayer() {
+        layerAnimation = null
+        layerMask = emptySet()
+        layerWeight = 0f
+        layerTarget = 0f
+        layerRate = 0f
     }
 
     fun disableAllAnimations() {
@@ -122,6 +228,7 @@ open class Model : Node3D(), Releasable {
 
     /** Plays the clip at [animationIdx] at full weight at once, or none if it's out of range. */
     fun enableAnimation(animationIdx: Int) {
+        clearLayer()
         currentAnimation = animations.getOrNull(animationIdx)
         animations.fastForEachWithIndex { i, anim ->
             anim.weight = if (i == animationIdx) 1f else 0f
@@ -152,7 +259,9 @@ open class Model : Node3D(), Releasable {
         var active = 0
         var totalWeight = 0f
         var single: Animation? = null
+        val layer = updateLayer(dt)
         animations.fastForEach { anim ->
+            if (anim === layer) return@fastForEach
             if (anim.fadeRate > 0f) {
                 val step = anim.fadeRate * seconds
                 if (abs(anim.fadeTarget - anim.weight) <= step) {
@@ -171,16 +280,40 @@ open class Model : Node3D(), Releasable {
                 single = anim
             }
         }
-        if (active == 0) return
+        if (active == 0 && layer == null) return
         val only = single
-        if (active == 1 && only != null && only.weight >= 1f) {
+        if (layer == null && active == 1 && only != null && only.weight >= 1f) {
             only.applyPose()
             return
         }
         if (totalWeight < 1f) totalWeight = 1f
-        animations.fastForEach { if (it.weight > 0f) it.resetBlend() }
-        animations.fastForEach { if (it.weight > 0f) it.blend(it.weight) }
-        animations.fastForEach { if (it.weight > 0f) it.applyBlend(totalWeight) }
+        animations.fastForEach { if (it !== layer && it.weight > 0f) it.resetBlend() }
+        layer?.resetLayer(layerMask)
+        animations.fastForEach { if (it !== layer && it.weight > 0f) it.blend(it.weight) }
+        layer?.blendLayer(layerWeight, totalWeight, layerMask)
+        animations.fastForEach { if (it !== layer && it.weight > 0f) it.applyBlend(totalWeight) }
+        layer?.applyLayer(totalWeight, layerMask)
+    }
+
+    private fun updateLayer(dt: Duration): Animation? {
+        val layer = layerAnimation ?: return null
+        if (layerRate > 0f) {
+            val step = layerRate * dt.seconds
+            if (abs(layerTarget - layerWeight) <= step) {
+                layerWeight = layerTarget
+                layerRate = 0f
+            } else if (layerTarget > layerWeight) {
+                layerWeight += step
+            } else {
+                layerWeight -= step
+            }
+        }
+        if (layerWeight <= 0f && layerTarget <= 0f) {
+            clearLayer()
+            return null
+        }
+        layer.advance(dt, notify = layerTarget > 0f)
+        return layer
     }
 
     private fun fadeTo(animation: Animation, target: Float, fade: Duration) {
@@ -219,6 +352,11 @@ open class Model : Node3D(), Releasable {
                 animation.copy({ nodes[it] ?: it }, { primitives[it] ?: it })
         }
         copy.currentAnimation = currentAnimation?.let { copy.animations[animations.indexOf(it)] }
+        copy.layerAnimation = layerAnimation?.let { copy.animations[animations.indexOf(it)] }
+        copy.layerMask = layerMask.mapTo(mutableSetOf()) { nodes[it] ?: it }
+        copy.layerWeight = layerWeight
+        copy.layerTarget = layerTarget
+        copy.layerRate = layerRate
         return copy
     }
 
