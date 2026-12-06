@@ -456,6 +456,17 @@ open class SceneGraph<InputType>(
     /** Checks if the [Control] has the current keyboard focus. */
     fun hasFocus(control: Control) = keyboardFocus == control
 
+    /**
+     * The control with keyboard focus, releasing the focus instead when that control has since left
+     * this scene, been hidden or disabled, so a button no longer shown can't be pressed by a key.
+     */
+    private fun focused(): Control? {
+        val control = keyboardFocus ?: return null
+        if (control.scene === this && control.enabled && control.isVisibleInTree) return control
+        releaseFocus()
+        return null
+    }
+
     /** Updates all the nodes in the tree. */
     open fun update(dt: Duration) {
         if (!initialized)
@@ -749,7 +760,7 @@ open class SceneGraph<InputType>(
             return true
         }
 
-        keyboardFocus?.let {
+        focused()?.let {
             it.callUiInput(event)
             uiInput(it, event)
             var handled = event.handled
@@ -809,7 +820,7 @@ open class SceneGraph<InputType>(
             return true
         }
 
-        keyboardFocus?.let {
+        focused()?.let {
             it.callUiInput(event)
             uiInput(it, event)
             val handled = event.handled
@@ -836,7 +847,7 @@ open class SceneGraph<InputType>(
             return true
         }
 
-        keyboardFocus?.let {
+        focused()?.let {
             it.callUiInput(event)
             uiInput(it, event)
             val handled = event.handled
@@ -863,7 +874,7 @@ open class SceneGraph<InputType>(
             return true
         }
 
-        keyboardFocus?.let {
+        focused()?.let {
             it.callUiInput(event)
             uiInput(it, event)
             val handled = event.handled
@@ -892,7 +903,7 @@ open class SceneGraph<InputType>(
             return true
         }
 
-        keyboardFocus?.let {
+        focused()?.let {
             it.callUiInput(event)
             uiInput(it, event)
             val handled = event.handled
@@ -918,7 +929,7 @@ open class SceneGraph<InputType>(
             inputEventPool.free(event)
             return true
         }
-        keyboardFocus?.let {
+        focused()?.let {
             it.callUiInput(event)
             uiInput(it, event)
             val handled = event.handled
@@ -944,7 +955,7 @@ open class SceneGraph<InputType>(
             inputEventPool.free(event)
             return true
         }
-        keyboardFocus?.let {
+        focused()?.let {
             it.callUiInput(event)
             uiInput(it, event)
             val handled = event.handled
