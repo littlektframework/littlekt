@@ -317,4 +317,56 @@ class AnimationTests {
         assertFalse(body.legs in mask)
         assertTrue(body.model.maskOf("missing").isEmpty())
     }
+
+    @Test
+    fun test_inertialize_carries_on_from_the_old_pose_and_settles() {
+        val node = Node3D()
+        val a = translationClip("a", node, Vec3f(0f, 0f, 0f), Vec3f(10f, 0f, 0f))
+        val b = translationClip("b", node, Vec3f(-5f, 0f, 0f), Vec3f(-5f, 0f, 0f))
+        val model = model(a, b)
+        model.play("a", fade = Duration.ZERO)
+        repeat(5) { model.updateAnimations(100.milliseconds) }
+        assertNear(5f, node.position.x)
+
+        model.inertialize(200.milliseconds)
+        model.play("b", fade = Duration.ZERO)
+        model.updateAnimations(10.milliseconds)
+        assertTrue(model.inertializing)
+        assertTrue(node.position.x > 5f, "popped to ${node.position.x}")
+
+        repeat(19) { model.updateAnimations(10.milliseconds) }
+        assertFalse(model.inertializing)
+        assertNear(-5f, node.position.x)
+    }
+
+    @Test
+    fun test_inertialize_eases_rotation_to_the_new_clip() {
+        val node = Node3D()
+        val h = sqrt(0.5f)
+        val a = rotationClip("a", node, Quaternion(0f, 0f, 0f, 1f))
+        val b = rotationClip("b", node, Quaternion(0f, h, 0f, h))
+        val model = model(a, b)
+        model.play("a", fade = Duration.ZERO)
+        model.updateAnimations(16.milliseconds)
+        model.inertialize(100.milliseconds)
+        model.play("b", fade = Duration.ZERO)
+        model.updateAnimations(50.milliseconds)
+        val halfway = node.rotation.y
+        assertTrue(halfway > 0.05f && halfway < h - 0.05f, "rotation y was $halfway")
+        model.updateAnimations(60.milliseconds)
+        assertNear(h, node.rotation.y)
+        assertNear(h, node.rotation.w)
+    }
+
+    @Test
+    fun test_inertialize_before_any_pose_cuts() {
+        val node = Node3D()
+        val b = translationClip("b", node, Vec3f(3f, 0f, 0f), Vec3f(3f, 0f, 0f))
+        val model = model(b)
+        model.inertialize()
+        model.play("b", fade = Duration.ZERO)
+        model.updateAnimations(16.milliseconds)
+        assertFalse(model.inertializing)
+        assertNear(3f, node.position.x)
+    }
 }

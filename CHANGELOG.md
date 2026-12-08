@@ -25,6 +25,7 @@
 ### Changes
 
 - Fix a hidden, disabled or removed `Control` keeping keyboard focus, so keys like Space could still press a button no longer shown.
+- Add `Model.inertialize` to blend from the current pose and motion into clips switched to at once, so interrupts don't pop.
 - Add `Model.playLayer` & `stopLayer` to play a clip over the others on only a mask of nodes, such as an attack on the upper body while the legs run, with `maskOf` to build the mask.
 - Add `OcclusionCutout` on `PBREnvironment` to cut a dithered hole through `occlusionCutout` materials that hide a target.
 - Add `EffectMaterial` & `EffectMaterialPipelineProvider` for mesh vfx with a scrolling mask, noise distortion & erosion, edge glow, a color ramp, fresnel and additive or alpha blending.
