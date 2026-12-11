@@ -133,10 +133,11 @@ class PBRMaterialStrategy : GltfModelMaterialStrategy() {
                 ),
             emissiveFactor =
                 if (gltfMaterial.emissiveFactor.isNotEmpty()) {
+                    val strength = gltfMaterial.emissiveStrength
                     Vec3f(
-                        gltfMaterial.emissiveFactor[0],
-                        gltfMaterial.emissiveFactor[1],
-                        gltfMaterial.emissiveFactor[2],
+                        gltfMaterial.emissiveFactor[0] * strength,
+                        gltfMaterial.emissiveFactor[1] * strength,
+                        gltfMaterial.emissiveFactor[2] * strength,
                     )
                 } else {
                     Vec3f(0f)

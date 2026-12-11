@@ -24,6 +24,7 @@
 
 ### Changes
 
+- Fix glTF materials with a fractional `KHR_materials_emissive_strength` failing to load, and apply the strength to `emissiveFactor`.
 - Fix a hidden, disabled or removed `Control` keeping keyboard focus, so keys like Space could still press a button no longer shown.
 - Add `Model.inertialize` to blend from the current pose and motion into clips switched to at once, so interrupts don't pop.
 - Add `Model.playLayer` & `stopLayer` to play a clip over the others on only a mask of nodes, such as an attack on the upper body while the legs run, with `maskOf` to build the mask.

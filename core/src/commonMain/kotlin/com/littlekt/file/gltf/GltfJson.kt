@@ -303,7 +303,13 @@ data class GltfMaterial(
     val emissiveTexture: GltfTextureInfo? = null,
     @Serializable(with = GltfMaterialExtensionsSerializer::class)
     val extensions: List<GltfMaterialExtensions>? = null,
-)
+) {
+    /** The `KHR_materials_emissive_strength` multiplier for [emissiveFactor], or `1` without it. */
+    val emissiveStrength: Float
+        get() =
+            extensions?.firstNotNullOfOrNull { it.khrMaterialsEmissiveStrength?.emissiveStrength }
+                ?: 1f
+}
 
 @Serializable
 enum class GltfAlphaMode(val value: String) {
@@ -352,7 +358,7 @@ data class GltfKHRMaterialsClearcoat(
     val clearcoatTexture: GltfTextureInfo,
 )
 
-@Serializable data class GltfKHRMaterialsEmissiveStrength(val emissiveStrength: Int)
+@Serializable data class GltfKHRMaterialsEmissiveStrength(val emissiveStrength: Float = 1f)
 
 @Serializable data class GltfKHRMaterialsIor(val ior: Float)
 

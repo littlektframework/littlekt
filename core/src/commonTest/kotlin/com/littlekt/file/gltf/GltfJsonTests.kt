@@ -214,7 +214,31 @@ class GltfJsonTests {
             )
         val extensions = assertNotNull(material.extensions).single()
         assertEquals(1.5f, extensions.khrMaterialsIor?.ior)
-        assertEquals(4, extensions.khrMaterialsEmissiveStrength?.emissiveStrength)
+        assertEquals(4f, extensions.khrMaterialsEmissiveStrength?.emissiveStrength)
+        assertEquals(4f, material.emissiveStrength)
+    }
+
+    @Test
+    fun test_decode_fractional_emissive_strength() {
+        val material =
+            json.decodeFromString<GltfMaterial>(
+                """{"emissiveFactor": [1, 0.5, 0], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 1.5}}}"""
+            )
+        assertEquals(1.5f, material.emissiveStrength)
+        assertEquals(listOf(1f, 0.5f, 0f), material.emissiveFactor)
+    }
+
+    @Test
+    fun test_emissive_strength_defaults_to_one() {
+        assertEquals(1f, json.decodeFromString<GltfMaterial>("{}").emissiveStrength)
+        assertEquals(
+            1f,
+            json
+                .decodeFromString<GltfMaterial>(
+                    """{"extensions": {"KHR_materials_emissive_strength": {}}}"""
+                )
+                .emissiveStrength,
+        )
     }
 
     @Test
