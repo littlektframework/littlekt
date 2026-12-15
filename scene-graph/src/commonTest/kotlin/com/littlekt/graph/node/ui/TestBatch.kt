@@ -58,6 +58,7 @@ internal data class SliceDraw(
 
 internal class TestBatch : Batch {
     val draws = mutableListOf<SliceDraw>()
+    val vertexDraws = mutableListOf<FloatArray>()
 
     override var shader: Shader
         get() = error("No GPU")
@@ -153,7 +154,9 @@ internal class TestBatch : Batch {
         draws += SliceDraw(x, y, originX, originY, width, height, srcX, srcY, srcWidth, srcHeight)
     }
 
-    override fun draw(texture: Texture, spriteVertices: FloatArray, offset: Int, count: Int) = Unit
+    override fun draw(texture: Texture, spriteVertices: FloatArray, offset: Int, count: Int) {
+        vertexDraws += spriteVertices.copyOfRange(offset, offset + count)
+    }
 
     override fun flush(renderPassEncoder: RenderPassEncoder, viewProjection: Mat4?) = Unit
 

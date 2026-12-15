@@ -24,6 +24,7 @@
 
 ### Changes
 
+- Fix multi-line & wrapped `Label` text staying aligned to a stale size, such as right-aligned lines drawn off-screen when the text was set before the label was sized.
 - Fix glTF materials with a fractional `KHR_materials_emissive_strength` failing to load, and apply the strength to `emissiveFactor`.
 - Fix a hidden, disabled or removed `Control` keeping keyboard focus, so keys like Space could still press a button no longer shown.
 - Add `Model.inertialize` to blend from the current pose and motion into clips switched to at once, so interrupts don't pop.

@@ -67,6 +67,8 @@ open class Label : Control() {
 
     private val scaledText = ScaledText()
     private val layout = GlyphLayout()
+    private var laidOutWidth = 0f
+    private var laidOutHeight = 0f
 
     private var _fontScale = MutableVec2f(1f)
 
@@ -209,13 +211,19 @@ open class Label : Control() {
 
     override fun onHierarchyChanged(flag: Int) {
         super.onHierarchyChanged(flag)
-        if (flag == SIZE_DIRTY && parent is Container) {
+        if (flag == SIZE_DIRTY && (parent is Container || sizeChangedSinceLayout())) {
             onMinimumSizeChanged()
         }
     }
 
     override fun render(batch: Batch, camera: Camera, shapeRenderer: ShapeRenderer) {
-        if (scaledText.font == null || pixelScale != scaledText.pixelScale) onMinimumSizeChanged()
+        if (
+            scaledText.font == null ||
+                pixelScale != scaledText.pixelScale ||
+                sizeChangedSinceLayout()
+        ) {
+            onMinimumSizeChanged()
+        }
         scaledText.cache.let {
             tempColor.set(color).mul(fontColor)
             it.tint(tempColor)
@@ -239,7 +247,11 @@ open class Label : Control() {
         minSizeInvalid = false
     }
 
+    private fun sizeChangedSinceLayout() = width != laidOutWidth || height != laidOutHeight
+
     private fun layout() {
+        laidOutWidth = width
+        laidOutHeight = height
         val font = scaledText.update(font, pixelScale)
         val ratio = scaledText.ratio
         val fontScaleX = fontScaleX / ratio
