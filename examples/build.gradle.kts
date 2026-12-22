@@ -34,7 +34,10 @@ kotlin {
                     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
                     dependsOn(named("jvmJar"))
                     dependsOn(named("copyResources"))
-                    manifest { attributes["Main-Class"] = mainClassName }
+                    manifest {
+                        attributes["Main-Class"] = mainClassName
+                        attributes["Multi-Release"] = "true"
+                    }
                     destinationDirectory.set(File("${layout.buildDirectory.asFile.get()}/publish/"))
                     from(
                         main.runtimeDependencyFiles.map { if (it.isDirectory) it else zipTree(it) },
