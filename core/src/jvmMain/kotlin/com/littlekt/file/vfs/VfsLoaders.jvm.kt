@@ -1,10 +1,14 @@
 package com.littlekt.file.vfs
 
+import com.littlekt.HeadlessContext
 import com.littlekt.LwjglContext
 import com.littlekt.audio.AudioClip
 import com.littlekt.audio.AudioStream
 import com.littlekt.audio.OpenALAudioClip
 import com.littlekt.audio.OpenALAudioStream
+import com.littlekt.audio.SilentAudioClip
+import com.littlekt.audio.SilentAudioStream
+import com.littlekt.audio.decodeAudioSamples
 import com.littlekt.file.ByteBufferImpl
 import com.littlekt.file.JvmByteSequenceStream
 import com.littlekt.graphics.Pixmap
@@ -13,6 +17,7 @@ import com.littlekt.graphics.Texture
 import com.littlekt.graphics.webgpu.Device
 import com.littlekt.log.Logger
 import fr.delthas.javamp3.Sound
+import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 import java.nio.IntBuffer
@@ -97,6 +102,11 @@ actual suspend fun VfsFile.readTexture(options: TextureOptions): Texture =
  */
 actual suspend fun VfsFile.readAudioClip(): AudioClip {
     val asset = read()
+    (vfs.context as? HeadlessContext)?.let { context ->
+        return SilentAudioClip(context) {
+            runBlocking { asset.toArray().decodeAudioSamples().duration }
+        }
+    }
     // TODO refactor the sound handling to check the actual file headers
     val (source, channels, sampleRate) =
         if (pathInfo.extension == "mp3") {
@@ -120,6 +130,7 @@ actual suspend fun VfsFile.readAudioClip(): AudioClip {
  * @return a new [AudioStream]
  */
 actual suspend fun VfsFile.readAudioStream(): AudioStream {
+    if (vfs.context is HeadlessContext) return SilentAudioStream()
     if (
         pathInfo.extension == "mp3"
     ) { // TODO refactor the sound handling to check the actual file headers

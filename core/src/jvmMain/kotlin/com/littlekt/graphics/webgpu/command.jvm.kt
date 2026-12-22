@@ -19,6 +19,7 @@ import io.ygdrasil.wgpu.WGPUTexelCopyBufferLayout
 import io.ygdrasil.wgpu.WGPUTexelCopyTextureInfo
 import io.ygdrasil.wgpu.wgpuCommandBufferRelease
 import io.ygdrasil.wgpu.wgpuCommandEncoderCopyBufferToTexture
+import io.ygdrasil.wgpu.wgpuCommandEncoderCopyTextureToBuffer
 import io.ygdrasil.wgpu.wgpuCommandEncoderFinish
 import io.ygdrasil.wgpu.wgpuCommandEncoderRelease
 import io.ygdrasil.wgpu.wgpuComputePassEncoderDispatchWorkgroups
@@ -148,7 +149,14 @@ actual class CommandEncoder(val segment: WGPUCommandEncoder) : Releasable {
     }
 
     actual fun copyTextureToBuffer(source: TextureCopyView, dest: BufferCopyView, size: Extent3D) {
-        TODO("IMPL")
+        memoryScope { scope ->
+            wgpuCommandEncoderCopyTextureToBuffer(
+                segment,
+                source.toNative(scope),
+                dest.toNative(scope),
+                size.toNative(scope),
+            )
+        }
     }
 
     actual override fun release() {

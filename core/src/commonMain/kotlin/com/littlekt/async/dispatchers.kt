@@ -177,12 +177,15 @@ sealed class RenderingThreadDispatcher : MainCoroutineDispatcher(), KtDispatcher
         scheduleResumeAfterDelay(timeMillis.toDouble().milliseconds, continuation)
     }
 
-    /** Executes any pending timed ([delay]) or queued ([queue]) tasks. */
-    internal fun executePending(availableTime: Duration) {
+    /**
+     * Executes any pending timed ([delay]) or queued ([queue]) tasks until [availableTime] has
+     * passed or [maxTasks] queued tasks have run.
+     */
+    internal fun executePending(availableTime: Duration, maxTasks: Int = Int.MAX_VALUE) {
         try {
             val startTime = now().milliseconds
             executeTimedTasks(startTime, availableTime)
-            executeQueuedTasks(startTime, availableTime)
+            executeQueuedTasks(startTime, availableTime, maxTasks)
         } catch (e: Throwable) {
             e.printStackTrace()
         }
@@ -225,8 +228,9 @@ sealed class RenderingThreadDispatcher : MainCoroutineDispatcher(), KtDispatcher
         }
     }
 
-    private fun executeQueuedTasks(startTime: Duration, availableTime: Duration) {
-        while (true) {
+    private fun executeQueuedTasks(startTime: Duration, availableTime: Duration, maxTasks: Int) {
+        var executed = 0
+        while (executed++ < maxTasks) {
             val task =
                 lock(lock) {
                     if (tasks.isNotEmpty()) {

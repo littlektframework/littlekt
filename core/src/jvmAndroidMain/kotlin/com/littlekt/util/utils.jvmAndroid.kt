@@ -8,4 +8,10 @@ actual fun Double.toString(precision: Int): String =
 
 actual fun epochMillis(): Long = System.currentTimeMillis()
 
-actual fun now(): Double = System.nanoTime() / 1e6
+/** The time [now] returns while a headless context drives the clock, or `NaN` to use the system. */
+@Volatile internal var virtualNow: Double = Double.NaN
+
+actual fun now(): Double {
+    val time = virtualNow
+    return if (time.isNaN()) System.nanoTime() / 1e6 else time
+}

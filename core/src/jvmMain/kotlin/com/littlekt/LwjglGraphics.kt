@@ -125,43 +125,7 @@ class LwjglGraphics(private val context: LwjglContext) : Graphics, Releasable {
     }
 
     internal suspend fun requestAdapterAndDevice(powerPreference: PowerPreference) {
-        val output = atomic<WGPUAdapter?>(null)
-
-        memoryScope { scope ->
-
-            val options = WGPURequestAdapterOptions.allocate(scope)
-            options.compatibleSurface = surface.segment
-            options.powerPreference = powerPreference.nativeVal
-
-            val callback = WGPURequestAdapterCallback.allocate(scope, object : WGPURequestAdapterCallback {
-                override fun invoke(
-                    status: WGPURequestAdapterStatus,
-                    adapter: WGPUAdapter?,
-                    message: WGPUStringView?,
-                    userdata1: NativeAddress?,
-                    userdata2: NativeAddress?
-                ) {
-                    if (status == WGPURequestAdapterStatus_Success) {
-                        output.update { adapter }
-                    } else {
-                        logger.error {
-                            "requestAdapter status=$status, message=${message?.data?.toKString(message.length)}"
-                        }
-                    }
-                }
-            })
-
-            val callbackInfo = WGPURequestAdapterCallbackInfo.allocate(scope).apply {
-                this.callback = callback
-                this.userdata2 = scope.bufferOfAddress(callback.handler).handler
-            }
-
-            wgpuInstanceRequestAdapter(instance.segment, options, callbackInfo)
-
-        }
-
-
-        adapter = Adapter(output.value ?: error("Failed to request adapter"))
+        adapter = instance.requestAdapter(powerPreference, surface)
         requestDevice()
     }
 
@@ -201,18 +165,8 @@ class LwjglGraphics(private val context: LwjglContext) : Graphics, Releasable {
     }
 
     internal fun createInstance(configuration: JvmConfiguration) {
-        instance = memoryScope { scope ->
-            Instance(wgpuCreateInstance(scope.map(configuration.preferredBackends)) ?: error("Failed to create instance"))
-        }
+        instance = createInstance(configuration.preferredBackends)
     }
-
-    internal fun MemoryAllocator.map(backend: Backend) =
-        io.ygdrasil.wgpu.WGPUInstanceDescriptor.allocate(this).also { output ->
-            output.nextInChain = io.ygdrasil.wgpu.WGPUInstanceExtras.allocate(this).also { nextInChain ->
-                nextInChain.backends = backend.flag
-                nextInChain.chain.sType = WGPUNativeSType_InstanceExtras
-            }.handler
-        }
 
     internal fun configureSurfaceToWindow(windowHandle: Long) {
         val isMac = System.getProperty("os.name").lowercase().contains("mac")
@@ -352,3 +306,58 @@ private fun Pointer.toNativeAddress() = let { MemorySegment.ofAddress(Pointer.na
     .let { NativeAddress(it) }
 
 private fun Long.toPointer(): Pointer = Pointer(this)
+
+/** Creates a WebGPU [Instance] that can use the given [backends]. */
+internal fun createInstance(backends: Backend): Instance = memoryScope { scope ->
+    Instance(wgpuCreateInstance(scope.map(backends)) ?: error("Failed to create instance"))
+}
+
+private fun MemoryAllocator.map(backend: Backend) =
+    io.ygdrasil.wgpu.WGPUInstanceDescriptor.allocate(this).also { output ->
+        output.nextInChain = io.ygdrasil.wgpu.WGPUInstanceExtras.allocate(this).also { nextInChain ->
+            nextInChain.backends = backend.flag
+            nextInChain.chain.sType = WGPUNativeSType_InstanceExtras
+        }.handler
+    }
+
+/** Requests an [Adapter] that can present to [surface], or any if there isn't one. */
+internal fun Instance.requestAdapter(powerPreference: PowerPreference, surface: Surface?): Adapter {
+    val output = atomic<WGPUAdapter?>(null)
+
+    memoryScope { scope ->
+
+        val options = WGPURequestAdapterOptions.allocate(scope)
+        if (surface != null) options.compatibleSurface = surface.segment
+        options.powerPreference = powerPreference.nativeVal
+
+        val callback = WGPURequestAdapterCallback.allocate(scope, object : WGPURequestAdapterCallback {
+            override fun invoke(
+                status: WGPURequestAdapterStatus,
+                adapter: WGPUAdapter?,
+                message: WGPUStringView?,
+                userdata1: NativeAddress?,
+                userdata2: NativeAddress?
+            ) {
+                if (status == WGPURequestAdapterStatus_Success) {
+                    output.update { adapter }
+                } else {
+                    adapterLogger.error {
+                        "requestAdapter status=$status, message=${message?.data?.toKString(message.length)}"
+                    }
+                }
+            }
+        })
+
+        val callbackInfo = WGPURequestAdapterCallbackInfo.allocate(scope).apply {
+            this.callback = callback
+            this.userdata2 = scope.bufferOfAddress(callback.handler).handler
+        }
+
+        wgpuInstanceRequestAdapter(segment, options, callbackInfo)
+
+    }
+
+    return Adapter(output.value ?: error("Failed to request adapter"))
+}
+
+private val adapterLogger = Logger<LwjglGraphics>()

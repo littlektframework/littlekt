@@ -641,9 +641,22 @@ actual class ShaderModule(val segment: WGPUShaderModule) : Releasable {
     }
 }
 
-actual class Surface(val segment: WGPUSurface) : Releasable {
+actual class Surface
+private constructor(private val native: WGPUSurface?, internal val headless: HeadlessSurface?) :
+    Releasable {
+
+    constructor(segment: WGPUSurface) : this(segment, null)
+
+    internal constructor(headless: HeadlessSurface) : this(null, headless)
+
+    val segment: WGPUSurface
+        get() = native ?: error("A headless surface has no native surface!")
 
     actual fun configure(configuration: SurfaceConfiguration) {
+        if (headless != null) {
+            headless.configure(configuration)
+            return
+        }
         memoryScope { scope ->
             wgpuSurfaceConfigure(segment, scope.map(configuration))
         }
@@ -661,6 +674,7 @@ actual class Surface(val segment: WGPUSurface) : Releasable {
         }
 
     actual fun getCurrentTexture(): SurfaceTexture {
+        if (headless != null) return headless.getCurrentTexture()
         return memoryScope { scope ->
             val surfaceTexture = WGPUSurfaceTexture.allocate(scope)
             wgpuSurfaceGetCurrentTexture(segment, surfaceTexture)
@@ -673,10 +687,15 @@ actual class Surface(val segment: WGPUSurface) : Releasable {
     }
 
     actual fun present() {
+        if (headless != null) {
+            headless.present()
+            return
+        }
         wgpuSurfacePresent(segment)
     }
 
     actual fun getCapabilities(adapter: Adapter): SurfaceCapabilities {
+        if (headless != null) return headless.capabilities
         return memoryScope { scope ->
 
             val surfaceCapabilities = WGPUSurfaceCapabilities.allocate(scope)
@@ -758,6 +777,10 @@ actual class Surface(val segment: WGPUSurface) : Releasable {
     }
 
     actual override fun release() {
+        if (headless != null) {
+            headless.release()
+            return
+        }
         wgpuSurfaceRelease(segment)
     }
 
@@ -766,8 +789,19 @@ actual class Surface(val segment: WGPUSurface) : Releasable {
     }
 }
 
-actual class WebGPUTexture(val segment: WGPUTexture, val size: Long, tracked: Boolean = true) :
-    Releasable {
+actual class WebGPUTexture
+internal constructor(
+    val segment: WGPUTexture,
+    val size: Long,
+    tracked: Boolean,
+    private val owned: Boolean,
+) : Releasable {
+
+    constructor(
+        segment: WGPUTexture,
+        size: Long,
+        tracked: Boolean = true,
+    ) : this(segment, size, tracked, true)
 
     private val info = if (tracked) TextureResourceInfo(this, size) else null
 
@@ -795,6 +829,7 @@ actual class WebGPUTexture(val segment: WGPUTexture, val size: Long, tracked: Bo
         }
 
     actual override fun release() {
+        if (!owned) return
         wgpuTextureRelease(segment)
         info?.delete()
     }
