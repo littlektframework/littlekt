@@ -27,6 +27,7 @@ import io.ygdrasil.wgpu.wgpuSetLogCallback
 import io.ygdrasil.wgpu.wgpuSetLogLevel
 import java.lang.foreign.Arena
 import java.nio.IntBuffer
+import java.util.function.Consumer
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -36,6 +37,7 @@ import org.lwjgl.glfw.Callbacks
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWErrorCallback
 import org.lwjgl.glfw.GLFWImage
+import org.lwjgl.system.Configuration
 import org.lwjgl.system.MemoryUtil
 
 /**
@@ -100,6 +102,7 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
     private var inFrame = false
     private var nextFrameTime = 0L
     private var resizePending = false
+    private val callbackErrors = CallbackErrors()
 
     init {
         KtScope.initiate()
@@ -110,6 +113,11 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
     }
 
     override fun start(build: (app: Context) -> ContextListener) = runBlocking {
+        val errorHandler = Configuration.FFM_UPCALL_EXCEPTION_HANDLER.get()
+        if (errorHandler == null || errorHandler is CallbackErrors) {
+            Configuration.FFM_UPCALL_EXCEPTION_HANDLER.set(callbackErrors)
+        }
+
         // Setup an error callback. The default implementation
         // will print the error message in System.err.
         GLFWErrorCallback.createPrint(System.err).set()
@@ -209,6 +217,7 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
             if (audioContext.hasStreams) audioContext.update()
             frame()
             GLFW.glfwPollEvents()
+            callbackErrors.first?.let { throw it }
             limitFrameRate(frameStart)
         }
 
@@ -362,6 +371,9 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
         // Terminate GLFW and free the error callback
         GLFW.glfwTerminate()
         GLFW.glfwSetErrorCallback(null)?.free()
+        if (Configuration.FFM_UPCALL_EXCEPTION_HANDLER.get() === callbackErrors) {
+            Configuration.FFM_UPCALL_EXCEPTION_HANDLER.set(null)
+        }
 
         scope.close()
 
@@ -370,6 +382,20 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
 
     private val Boolean.glfw: Int
         get() = if (this) GLFW.GLFW_TRUE else GLFW.GLFW_FALSE
+}
+
+/**
+ * LWJGL prints what is thrown inside a native callback and carries on. Whole frames run from one
+ * while the window is resized, so the [first] error is kept and thrown from the main loop instead.
+ */
+private class CallbackErrors : Consumer<Throwable> {
+    @Volatile
+    var first: Throwable? = null
+        private set
+
+    override fun accept(error: Throwable) {
+        if (first == null) first = error
+    }
 }
 
 /** Invokes this with an already boxed [Duration], so the same box is shared by every callback. */
