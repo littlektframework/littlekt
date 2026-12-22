@@ -34,6 +34,7 @@
 - Add `HeadlessContext.runScript` to drive a headless game from a text script.
 - Add `Pixmap.writePng` on the JVM.
 - Fix `CommandEncoder.copyTextureToBuffer` not being implemented on the JVM.
+- Fix the JVM crashing instead of skipping the frame when the surface texture isn't ready.
 - Add `Model.inertialize` to blend from the current pose and motion into clips switched to at once, so interrupts don't pop.
 - Add `Model.playLayer` & `stopLayer` to play a clip over the others on only a mask of nodes, such as an attack on the upper body while the legs run, with `maskOf` to build the mask.
 - Add `OcclusionCutout` on `PBREnvironment` to cut a dithered hole through `occlusionCutout` materials that hide a target.

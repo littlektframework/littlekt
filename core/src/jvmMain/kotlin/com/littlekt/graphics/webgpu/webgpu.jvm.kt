@@ -641,6 +641,9 @@ actual class ShaderModule(val segment: WGPUShaderModule) : Releasable {
     }
 }
 
+/** @return the texture or `null` if there is none, such as when the surface timed out or is outdated. */
+internal fun WGPUSurfaceTexture.textureOrNull(): WGPUTexture? = texture?.takeIf { it.handler.handler.address() != 0L }
+
 actual class Surface
 private constructor(private val native: WGPUSurface?, internal val headless: HeadlessSurface?) :
     Releasable {
@@ -678,7 +681,7 @@ private constructor(private val native: WGPUSurface?, internal val headless: Hea
         return memoryScope { scope ->
             val surfaceTexture = WGPUSurfaceTexture.allocate(scope)
             wgpuSurfaceGetCurrentTexture(segment, surfaceTexture)
-            val texture = surfaceTexture.texture?.let { WebGPUTexture(it, it.handler.handler.byteSize(), tracked = false) }
+            val texture = surfaceTexture.textureOrNull()?.let { WebGPUTexture(it, it.handler.handler.byteSize(), tracked = false) }
             val status = surfaceTexture.status.let {
                     TextureStatus.from(it) ?: error("Invalid texture status: $it")
                 }
