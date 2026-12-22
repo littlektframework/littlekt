@@ -364,6 +364,7 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
         // Free the window callbacks and destroy the window
         Callbacks.glfwFreeCallbacks(windowHandle)
         GLFW.glfwSetMonitorCallback(null)?.free()
+        GLFW.glfwSetJoystickCallback(null)?.free()
         GLFW.glfwDestroyWindow(windowHandle)
 
         graphics.release()
