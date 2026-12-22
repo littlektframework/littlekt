@@ -17,7 +17,7 @@ import kotlin.math.round
 open class IndexedMeshGeometry(layout: VertexBufferLayout, size: Int = INITIAL_SIZE) :
     MeshGeometry(layout, size) {
     /** The indices buffer. */
-    var indices = ShortBuffer(floor(size * 1.5f).toInt())
+    var indices = ShortBuffer(alignIndices(floor(size * 1.5f).toInt()))
         private set
 
     /** The number of indices added to the [indices] buffer. */
@@ -74,8 +74,7 @@ open class IndexedMeshGeometry(layout: VertexBufferLayout, size: Int = INITIAL_S
         indicesType = IndicesType.QUAD
         var i = 0
         var j = 0
-        val capacity = indices.capacity
-        while (i < capacity) {
+        while (i + 6 <= indices.capacity) {
             indices[i] = j.toShort()
             indices[i + 1] = (j + 1).toShort()
             indices[i + 2] = (j + 2).toShort()
@@ -86,8 +85,8 @@ open class IndexedMeshGeometry(layout: VertexBufferLayout, size: Int = INITIAL_S
             j += 4 // 4 points per quad
         }
         indicesDirty = true
-        numIndices = capacity
-        indices.position = capacity
+        numIndices = i
+        indices.position = i
     }
 
     /**
@@ -96,15 +95,13 @@ open class IndexedMeshGeometry(layout: VertexBufferLayout, size: Int = INITIAL_S
      */
     fun indicesAsTri() {
         indicesType = IndicesType.TRI
-        val capacity = indices.capacity
-        for (i in 0 until capacity step 3) {
+        val count = indices.capacity / 3 * 3
+        for (i in 0 until count) {
             indices[i] = i.toShort()
-            indices[i + 1] = (i + 1).toShort()
-            indices[i + 2] = (i + 2).toShort()
         }
         indicesDirty = true
-        numIndices = capacity
-        indices.position = capacity
+        numIndices = count
+        indices.position = count
     }
 
     /** Clears the indices. */
@@ -150,7 +147,7 @@ open class IndexedMeshGeometry(layout: VertexBufferLayout, size: Int = INITIAL_S
         logger.debug { "Increasing indices buffer size to $newSize" }
         val oldPosition = indices.position
         indices.position = 0
-        val newData = ShortBuffer(newSize)
+        val newData = ShortBuffer(alignIndices(newSize))
         newData.put(indices)
         indices = newData
         indices.position = oldPosition
@@ -166,5 +163,8 @@ open class IndexedMeshGeometry(layout: VertexBufferLayout, size: Int = INITIAL_S
     companion object {
         private const val INITIAL_SIZE = 1000
         private const val GROW_FACTOR = 2f
+
+        /** WebGPU only takes buffers aligned to 4 bytes, which is an even count of 16 bit indices. */
+        private fun alignIndices(count: Int): Int = count + (count and 1)
     }
 }

@@ -12,6 +12,7 @@
 
 ### Changes
 
+- Fix a crash when an `IndexedMesh` generates more vertices than its initial size.
 - Fix a closed window's `Context` staying in memory on the JVM.
 - A fat jar needs `Multi-Release: true` in its manifest to use FFM.
 

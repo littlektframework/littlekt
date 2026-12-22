@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 class CommonIndexedMeshGeometryTests {
 
-    private fun geometry(): CommonIndexedMeshGeometry {
+    private fun geometry(size: Int = 1000): CommonIndexedMeshGeometry {
         val attributes =
             listOf(
                 VertexAttribute(VertexFormat.FLOAT32x3, 0, 0, VertexAttrUsage.POSITION),
@@ -22,7 +22,8 @@ class CommonIndexedMeshGeometryTests {
                 VertexAttribute(VertexFormat.FLOAT32x4, 32, 3, VertexAttrUsage.TANGENT),
             )
         return CommonIndexedMeshGeometry(
-            VertexBufferLayout(attributes.calculateStride().toLong(), VertexStepMode.VERTEX, attributes)
+            VertexBufferLayout(attributes.calculateStride().toLong(), VertexStepMode.VERTEX, attributes),
+            size,
         )
     }
 
@@ -85,5 +86,32 @@ class CommonIndexedMeshGeometryTests {
         flat.floorQuad { _, _ -> 0f to 0f }
         flat.generateTangents()
         flat.assertValidTangents()
+    }
+
+    @Test
+    fun test_index_count_stays_even_when_growing() {
+        val geometry = geometry()
+        repeat(8) {
+            geometry.skip(333)
+            repeat(499) { geometry.addIndex(it) }
+            assertEquals(0, geometry.indices.capacity % 2, "capacity is ${geometry.indices.capacity}")
+        }
+        assertEquals(8 * 499, geometry.numIndices)
+        assertEquals(498, geometry.indices[geometry.numIndices - 1].toInt())
+    }
+
+    @Test
+    fun test_generated_indices_are_whole_shapes() {
+        for (size in 1000..1012) {
+            val tris = geometry(size)
+            tris.indicesAsTri()
+            assertEquals(0, tris.numIndices % 3)
+            assertEquals(tris.numIndices - 1, tris.indices[tris.numIndices - 1].toInt())
+
+            val quads = geometry(size)
+            quads.indicesAsQuad()
+            assertEquals(0, quads.numIndices % 6)
+            assertEquals(quads.numIndices / 6 * 4 - 4, quads.indices[quads.numIndices - 1].toInt())
+        }
     }
 }

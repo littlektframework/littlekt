@@ -3,6 +3,7 @@ package com.littlekt
 import com.littlekt.async.KtScope
 import com.littlekt.graphics.Color
 import com.littlekt.graphics.OrthographicCamera
+import com.littlekt.graphics.fullIndexedMesh
 import com.littlekt.graphics.g2d.SpriteBatch
 import com.littlekt.graphics.g2d.shape.ShapeRenderer
 import com.littlekt.graphics.webgpu.Backend
@@ -113,6 +114,24 @@ class HeadlessContextTests {
             assertEquals(400, red)
         }
         assertTrue(game.released)
+    }
+
+    @Test
+    fun uploadsMeshesThatGrow() {
+        if (!hasGpu) return
+        run {
+            val mesh =
+                fullIndexedMesh(graphics.device) {
+                    repeat(1002) {
+                        addVertex { position.set(it.toFloat(), 0f, 0f) }
+                        if (it % 3 == 2) addTriIndices(it - 2, it - 1, it)
+                    }
+                }
+            mesh.geometry.skip(1500)
+            mesh.geometry.addTriIndices(0, 1, 2)
+            mesh.update()
+            mesh.release()
+        }
     }
 
     @Test
