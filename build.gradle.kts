@@ -24,3 +24,6 @@ allprojects {
 plugins.withType<YarnPlugin> {
     the<YarnRootExtension>().apply { yarnLockMismatchReportProperty = YarnLockMismatchReport.WARNING }
 }
+
+tasks.named { it == "kotlinWasmNpmInstall" }.configureEach { mustRunAfter("kotlinNpmInstall") }
+tasks.named { it == "kotlinWasmToolingSetup" }.configureEach { mustRunAfter("kotlinNpmInstall", "kotlinWasmNpmInstall") }
