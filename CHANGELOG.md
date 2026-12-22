@@ -2,6 +2,13 @@
 
 ## 0.14.0 (SNAPSHOT)
 
+## 0.13.1
+
+### Changes
+
+- Fix the JVM sometimes crashing while decoding images, when a garbage collection freed the image's bytes mid decode.
+- Fix the same for the pixels of cursors & window icons and the samples of audio clips on the JVM.
+
 ## 0.13.0
 
 ### Breaking
