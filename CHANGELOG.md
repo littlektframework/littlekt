@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.0 (SNAPSHOT)
+## 0.13.0
 
 ### Breaking
 
