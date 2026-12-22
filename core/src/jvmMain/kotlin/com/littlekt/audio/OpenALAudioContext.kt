@@ -231,6 +231,21 @@ class OpenALAudioContext(val maxSources: Int = DEFAULT_MAX_SOURCES) : Releasable
         require(maxSources > 0) { "maxSources must be greater than 0!" }
     }
 
+    /**
+     * Plays a silent sample once. The JVM links each kind of native call on its first use, which
+     * takes milliseconds, so the first sound of a game would drop a frame.
+     */
+    internal fun warmUp() {
+        if (NO_DEVICE) return
+        masterVolume = masterVolume
+        listener.setPosition(0f, 0f, 0f)
+        val clip = OpenALAudioClip(this, ByteArray(2), channels = 1, sampleRate = 44_100)
+        val id = clip.playAt(0f, 0f, 0f, volume = 0f)
+        clip.isPlaying(id)
+        clip.stop(id)
+        clip.release()
+    }
+
     suspend fun update() {
         if (NO_DEVICE) return
         audioStreams.fastForEach { it.update() }

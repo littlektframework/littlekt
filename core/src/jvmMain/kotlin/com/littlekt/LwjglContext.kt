@@ -195,6 +195,8 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
             InternalResources.INSTANCE.load()
         }
 
+        audioContext.warmUp()
+
         val listener: ContextListener = build(this@LwjglContext)
 
         GLFW.glfwSetFramebufferSizeCallback(windowHandle) { _, _, _ ->
