@@ -19,7 +19,6 @@ import com.littlekt.log.Logger
 import fr.delthas.javamp3.Sound
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
-import java.nio.ByteBuffer
 import java.nio.IntBuffer
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioInputStream
@@ -77,13 +76,18 @@ private fun readPixmapInternal(bytes: ByteArray): Pixmap {
         val desiredChannels = 4
         // unfortunately we need to do an array copy since we don't have an underlying direct
         // buffer so we can't use ByteBuffer.wrap(bytes) :(
-        val raw = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
-        if (!stbi_info_from_memory(raw, w, h, comp)) {
-            logger.trace { "Failed to read image: ${stbi_failure_reason()}" }
-        } else {
-            logger.trace { "OK with reason: ${stbi_failure_reason()}" }
-        }
-        val rawResult = stbi_load_from_memory(raw, w, h, channels, desiredChannels)
+        val raw = MemoryUtil.memAlloc(bytes.size).put(bytes).flip()
+        val rawResult =
+            try {
+                if (!stbi_info_from_memory(raw, w, h, comp)) {
+                    logger.trace { "Failed to read image: ${stbi_failure_reason()}" }
+                } else {
+                    logger.trace { "OK with reason: ${stbi_failure_reason()}" }
+                }
+                stbi_load_from_memory(raw, w, h, channels, desiredChannels)
+            } finally {
+                MemoryUtil.memFree(raw)
+            }
         checkNotNull(rawResult) { "Failed to load image: ${stbi_failure_reason()}" }
 
         val result = ByteBufferImpl(rawResult.capacity()).apply { putByte(rawResult) }

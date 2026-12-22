@@ -1,9 +1,9 @@
 package com.littlekt.graphics
 
 import com.littlekt.Releasable
-import java.nio.ByteBuffer
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWImage
+import org.lwjgl.system.MemoryUtil
 
 /**
  * @author Colton Daily
@@ -33,18 +33,17 @@ actual constructor(actual val pixmap: Pixmap, actual val xHotspot: Int, actual v
             "yHotSpot coordinate of $yHotSpot is not within image width bounds: [0, ${pixmap.height})."
         }
         pixmapCopy = Pixmap(pixmap.width, pixmap.height).also { it.draw(pixmap, 0, 0) }
+        val data =
+            MemoryUtil.memAlloc(pixmapCopy.pixels.capacity).put(pixmapCopy.pixels.toArray()).flip()
         glfwImage =
             GLFWImage.malloc().apply {
                 width(pixmapCopy.width)
                 height(pixmapCopy.height)
-                pixels(
-                    ByteBuffer.allocateDirect(pixmapCopy.pixels.capacity)
-                        .put(pixmapCopy.pixels.toArray())
-                        .flip()
-                )
+                pixels(data)
             }
 
         cursorHandle = GLFW.glfwCreateCursor(glfwImage, xHotspot, yHotSpot)
+        MemoryUtil.memFree(data)
     }
 
     actual override fun release() {

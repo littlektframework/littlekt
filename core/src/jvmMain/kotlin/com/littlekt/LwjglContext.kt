@@ -10,6 +10,7 @@ import com.littlekt.graphics.HdpiMode
 import com.littlekt.file.Base64.decodeFromBase64
 import com.littlekt.file.vfs.VfsFile
 import com.littlekt.file.vfs.readPixmap
+import com.littlekt.graphics.Pixmap
 import com.littlekt.input.LwjglInput
 import com.littlekt.log.Logger
 import com.littlekt.resources.internal.InternalResources
@@ -25,7 +26,6 @@ import io.ygdrasil.wgpu.WGPULogLevel_Warn
 import io.ygdrasil.wgpu.wgpuSetLogCallback
 import io.ygdrasil.wgpu.wgpuSetLogLevel
 import java.lang.foreign.Arena
-import java.nio.ByteBuffer
 import java.nio.IntBuffer
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -169,39 +169,9 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
         // set window icon
         if (!isMac) {
             if (configuration.icons.isNotEmpty()) {
-                val buffer = GLFWImage.malloc(configuration.icons.size)
-                configuration.icons.forEach {
-                    val pixmap = resourcesVfs[it].readPixmap()
-                    val icon = GLFWImage.malloc()
-                    icon.set(
-                        pixmap.width,
-                        pixmap.height,
-                        ByteBuffer.allocateDirect(pixmap.pixels.capacity)
-                            .put(pixmap.pixels.toArray())
-                            .flip(),
-                    )
-                    buffer.put(icon)
-                    icon.free()
-                }
-                buffer.flip()
-                GLFW.glfwSetWindowIcon(windowHandle, buffer)
-                buffer.free()
+                setWindowIcons(configuration.icons.map { resourcesVfs[it].readPixmap() })
             } else {
-                val pixmap = ktHead32x32.decodeFromBase64().readPixmap()
-                val icon = GLFWImage.malloc()
-                icon.set(
-                    pixmap.width,
-                    pixmap.height,
-                    ByteBuffer.allocateDirect(pixmap.pixels.capacity)
-                        .put(pixmap.pixels.toArray())
-                        .flip(),
-                )
-                val buffer = GLFWImage.malloc(1)
-                buffer.put(icon)
-                icon.free()
-                buffer.flip()
-                GLFW.glfwSetWindowIcon(windowHandle, buffer)
-                buffer.free()
+                setWindowIcons(listOf(ktHead32x32.decodeFromBase64().readPixmap()))
             }
         }
 
@@ -300,6 +270,18 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
             if (remaining > 2_000_000L) Thread.sleep((remaining - 1_000_000L) / 1_000_000L)
             else Thread.onSpinWait()
         }
+    }
+
+    private fun setWindowIcons(icons: List<Pixmap>) {
+        val pixels =
+            icons.map { MemoryUtil.memAlloc(it.pixels.capacity).put(it.pixels.toArray()).flip() }
+        val images = GLFWImage.malloc(icons.size)
+        icons.forEachIndexed { index, icon ->
+            images[index].set(icon.width, icon.height, pixels[index])
+        }
+        GLFW.glfwSetWindowIcon(windowHandle, images)
+        images.free()
+        pixels.forEach { MemoryUtil.memFree(it) }
     }
 
     private fun applyStartWindowMode() {

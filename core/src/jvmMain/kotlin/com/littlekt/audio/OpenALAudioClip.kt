@@ -1,11 +1,10 @@
 package com.littlekt.audio
 
 import com.littlekt.log.Logger
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.lwjgl.openal.AL10.*
+import org.lwjgl.system.MemoryUtil
 
 /**
  * @author Colton Daily
@@ -34,12 +33,7 @@ class OpenALAudioClip(
         val samples = bytes / (2 * channels)
         duration = (samples / sampleRate.toDouble()).seconds
 
-        val buffer =
-            ByteBuffer.allocateDirect(bytes).apply {
-                order(ByteOrder.nativeOrder())
-                put(pcm, 0, bytes)
-                flip()
-            }
+        val buffer = MemoryUtil.memAlloc(bytes).put(pcm, 0, bytes).flip()
         if (bufferID == -1) {
             bufferID = alGenBuffers()
             alBufferData(
@@ -49,6 +43,7 @@ class OpenALAudioClip(
                 sampleRate
             )
         }
+        MemoryUtil.memFree(buffer)
     }
 
     private var warnedStereo = false

@@ -4,10 +4,16 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 
 class ReadPixmapTests {
@@ -52,4 +58,33 @@ class ReadPixmapTests {
     fun test_invalid_bytes_fail_to_decode() = runTest {
         assertFailsWith<IllegalStateException> { byteArrayOf(1, 2, 3, 4).readPixmap() }
     }
+
+    @Test
+    fun test_images_decode_while_garbage_is_collected() =
+        runBlocking(Dispatchers.Default) {
+            val size = 1500
+            val random = Random(7)
+            val colors = IntArray(size * size) { random.nextInt() }
+            val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+            image.setRGB(0, 0, size, size, colors, 0, size)
+            val large =
+                ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
+            val small = encode("png", BufferedImage.TYPE_INT_ARGB)
+
+            val collecting = launch {
+                while (isActive) {
+                    System.gc()
+                    delay(1)
+                }
+            }
+            repeat(4) {
+                repeat(4000) { small.readPixmap() }
+                val pixels = large.readPixmap().pixels
+                for (i in colors.indices step 997) {
+                    val (r, g, b, a) = List(4) { pixels.getByte(i * 4 + it).toInt() and 0xFF }
+                    assertEquals(colors[i], (a shl 24) or (r shl 16) or (g shl 8) or b)
+                }
+            }
+            collecting.cancel()
+        }
 }
