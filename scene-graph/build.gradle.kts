@@ -2,7 +2,6 @@
 
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.plugin.KotlinJsCompilerType
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
@@ -13,7 +12,7 @@ plugins {
 kotlin {
     tasks.withType<JavaExec> { jvmArgs("--enable-native-access=ALL-UNNAMED") }
     jvm { compilerOptions { jvmTarget = JvmTarget.JVM_25 } }
-    js(KotlinJsCompilerType.IR) {
+    js {
         browser {
             binaries.executable()
             testTask { useKarma { useChromeHeadless() } }

@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.plugin.KotlinJsCompilerType
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
@@ -15,7 +14,7 @@ kotlin {
         compilerOptions { jvmTarget = JvmTarget.JVM_25 }
         testRuns["test"].executionTask.configure { useJUnit() }
     }
-    js(KotlinJsCompilerType.IR) {
+    js {
         browser {
             binaries.executable()
             testTask { useKarma { useChromeHeadless() } }

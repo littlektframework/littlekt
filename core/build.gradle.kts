@@ -4,7 +4,6 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinHierarchyTemplate
-import org.jetbrains.kotlin.gradle.plugin.KotlinJsCompilerType
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
@@ -25,8 +24,9 @@ kotlin {
         }
         systemProperty("env", env ?: "dev")
     }
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
     jvm { compilerOptions { jvmTarget = JvmTarget.JVM_25 } }
-    js(KotlinJsCompilerType.IR) {
+    js {
         browser {
             binaries.executable()
             testTask { useKarma { useChromeHeadless() } }
@@ -45,10 +45,7 @@ kotlin {
 
         this.attributes.attribute(KotlinPlatformType.attribute, KotlinPlatformType.wasm)
 
-        compilerOptions {
-            sourceMap = true
-            freeCompilerArgs.add("-Xwasm-attach-js-exception")
-        }
+        compilerOptions { sourceMap = true }
     }
 
     applyHierarchyTemplate(KotlinHierarchyTemplate.default) {
@@ -127,12 +124,6 @@ kotlin {
                 progressiveMode = true
                 optIn("kotlin.contracts.ExperimentalContracts")
                 optIn("kotlin.time.ExperimentalTime")
-            }
-        }
-
-        targets.configureEach {
-            compilations.configureEach {
-                compilerOptions.configure { freeCompilerArgs.add("-Xexpect-actual-classes") }
             }
         }
     }

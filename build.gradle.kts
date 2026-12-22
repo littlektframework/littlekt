@@ -22,5 +22,5 @@ allprojects {
 }
 
 plugins.withType<YarnPlugin> {
-    the<YarnRootExtension>().apply { yarnLockMismatchReport = YarnLockMismatchReport.WARNING }
+    the<YarnRootExtension>().apply { yarnLockMismatchReportProperty = YarnLockMismatchReport.WARNING }
 }

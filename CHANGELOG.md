@@ -4,6 +4,8 @@
 
 ### Breaking
 
+- BREAKING: Update minimum Kotlin to `2.5.0` on JS & Wasm and `2.4.0` on the JVM.
+    - Migration: set your project's Kotlin plugin to `2.5.0`.
 - BREAKING: `MeshPrimitive.visibleInstanceCount`, `markInstanceVisible`, `resetVisibility` & `writeVisibleInstanceData` are removed, and `forEachMeshPrimitive` no longer marks instances visible.
     - Migration: render nodes with `ModelBatch.render(node, ...)` and hide them with `Node3D.visible`.
 - BREAKING: `ModelBatch.render(meshPrimitive, ...)` draws every instance of the primitive.
@@ -24,6 +26,7 @@
 
 ### Changes
 
+- Update `kotlin` from `2.3.0` to `2.5.0`.
 - Fix multi-line & wrapped `Label` text staying aligned to a stale size, such as right-aligned lines drawn off-screen when the text was set before the label was sized.
 - Fix glTF materials with a fractional `KHR_materials_emissive_strength` failing to load, and apply the strength to `emissiveFactor`.
 - Fix a hidden, disabled or removed `Control` keeping keyboard focus, so keys like Space could still press a button no longer shown.
