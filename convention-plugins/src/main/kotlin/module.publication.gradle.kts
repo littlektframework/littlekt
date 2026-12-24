@@ -73,7 +73,7 @@ publishing {
         // Provide artifacts information required by Maven Central
         pom {
             name.set("LittleKt WebGPU Game Framework")
-            description.set("Kotlin Multiplatform WebGPU 2D Game Framework")
+            description.set("Kotlin Multiplatform WebGPU 2D and 3D Game Framework")
             url.set("https://littlekt.com")
 
             licenses {
