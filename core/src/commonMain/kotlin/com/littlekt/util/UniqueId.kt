@@ -1,5 +1,6 @@
 package com.littlekt.util
 
+import com.littlekt.util.internal.lock
 import kotlin.reflect.KClass
 import kotlinx.atomicfu.AtomicInt
 import kotlinx.atomicfu.atomic
@@ -11,6 +12,7 @@ import kotlinx.atomicfu.atomic
  * @date 2/4/2025
  */
 object UniqueId {
+    private val lock = Any()
     private val counters = mutableMapOf<KClass<*>, AtomicInt>()
 
     /**
@@ -22,7 +24,8 @@ object UniqueId {
      * implementation type.
      */
     fun <T : Any> next(type: KClass<T>): Int {
-        return counters.getOrPut(type) { atomic(0) }.incrementAndGet()
+        val counter = lock(lock) { counters.getOrPut(type) { atomic(0) } }
+        return counter.incrementAndGet()
     }
 
     /**

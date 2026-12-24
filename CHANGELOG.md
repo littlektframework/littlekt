@@ -2,6 +2,10 @@
 
 ## 0.14.0 (SNAPSHOT)
 
+### Changes
+
+- Fix `UniqueId` giving two threads the same first id, so a model loaded beside others could be drawn with the textures of another.
+
 ## 0.13.3
 
 ### Changes
