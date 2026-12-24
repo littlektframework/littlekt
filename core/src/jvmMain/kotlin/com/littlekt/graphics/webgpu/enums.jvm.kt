@@ -82,7 +82,7 @@ val TextureFormat.nativeVal: UInt
             TextureFormat.R16_SINT -> WGPUTextureFormat_R16Sint
 
             /** Red channel only. 16 bit float per channel. Float in shader. */
-            TextureFormat.R16_FLOAT -> WGPUTextureFormat_RG16Float
+            TextureFormat.R16_FLOAT -> WGPUTextureFormat_R16Float
 
             /**
              * Red and green channels. 8 bit integer per channel. `[0, 255]` converted to/from float

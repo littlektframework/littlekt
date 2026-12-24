@@ -5,6 +5,7 @@
 ### Changes
 
 - Fix `UniqueId` giving two threads the same first id, so a model loaded beside others could be drawn with the textures of another.
+- Fix `TextureFormat.R16_FLOAT` creating an `RG16_FLOAT` texture on the JVM.
 
 ## 0.13.3
 
