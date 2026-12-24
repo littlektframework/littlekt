@@ -267,6 +267,7 @@ internal constructor(
     }
 
     override fun destroy() {
+        (kvStorage as? JvmKeyValueStorage)?.flush()
         super.destroy()
         graphics.release()
     }

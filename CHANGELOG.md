@@ -2,6 +2,14 @@
 
 ## 0.14.0 (SNAPSHOT)
 
+## 0.13.3
+
+### Changes
+
+- Save strings stored in `kvStorage` on the JVM while the game runs instead of only when it closes, so a crash no longer loses them.
+- Fix a crash while saving `kvStorage` strings leaving half a file, and a file that can't be read being overwritten.
+- Fix two running copies of a game overwriting each other's `kvStorage` strings.
+
 ## 0.13.2
 
 ### Breaking

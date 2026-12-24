@@ -63,7 +63,7 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
     override val applicationVfs: VfsFile
         get() = vfsApplication.root
 
-    override val kvStorage: KeyValueStorage = JvmKeyValueStorage(logger, "./.storage")
+    override val kvStorage: JvmKeyValueStorage = JvmKeyValueStorage(logger, "./.storage")
 
     override val platform: Platform = Platform.DESKTOP
 
@@ -362,6 +362,7 @@ class LwjglContext(override val configuration: JvmConfiguration) : Context() {
     }
 
     override fun destroy() {
+        kvStorage.flush()
         super.destroy()
         // Free the window callbacks and destroy the window
         Callbacks.glfwFreeCallbacks(windowHandle)

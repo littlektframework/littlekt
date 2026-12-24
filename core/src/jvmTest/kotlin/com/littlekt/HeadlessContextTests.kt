@@ -1,6 +1,7 @@
 package com.littlekt
 
 import com.littlekt.async.KtScope
+import com.littlekt.file.JvmKeyValueStorage
 import com.littlekt.graphics.Color
 import com.littlekt.graphics.OrthographicCamera
 import com.littlekt.graphics.fullIndexedMesh
@@ -11,9 +12,11 @@ import com.littlekt.graphics.webgpu.RenderPassDescriptor
 import com.littlekt.graphics.webgpu.colorAttachment
 import com.littlekt.input.Key
 import com.littlekt.input.Pointer
+import com.littlekt.log.Logger
 import ffi.LibraryLoader
 import java.io.File
 import javax.imageio.ImageIO
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -204,6 +207,21 @@ class HeadlessContextTests {
             step(10)
             assertTrue(closed)
             assertEquals(1, frame)
+        }
+    }
+
+    @Test
+    fun storesStringsBeforeItEnds() {
+        if (!hasGpu) return
+        val dir = createTempDirectory("littlekt").toFile()
+        try {
+            runHeadless({ storageDir = dir.path }, { SquareGame(it) }) {
+                kvStorage.store("hero", "level 7")
+            }
+            val stored = JvmKeyValueStorage(Logger("HeadlessContextTests"), dir.path)
+            assertEquals("level 7", stored.loadString("hero"))
+        } finally {
+            dir.deleteRecursively()
         }
     }
 
