@@ -1,31 +1,30 @@
-@file:OptIn(ExperimentalUnsignedTypes::class)
-
 package com.littlekt.graphics.webgpu
 
-import ffi.ArrayHolder
-import ffi.MemoryAllocator
-import io.ygdrasil.wgpu.WGPUDeviceDescriptor
-import io.ygdrasil.wgpu.WGPULimits
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.WGPUDeviceDescriptor
+import com.littlekt.wgpu.WGPULimits
 
-internal fun MemoryAllocator.map(input: DeviceDescriptor?): WGPUDeviceDescriptor? = when (input) {
-    null -> null
-    else -> WGPUDeviceDescriptor.allocate(this).also { output ->
+private const val UNDEFINED_LIMIT: Byte = -1
+
+internal fun MemoryAllocator.map(input: DeviceDescriptor?): WGPUDeviceDescriptor =
+    WGPUDeviceDescriptor.allocate(this).also { output ->
+        output.uncapturedErrorCallbackInfo.callback = DeviceErrors.callback
+        if (input == null) return@also
         if (input.label != null) map(input.label, output.label)
         output.requiredLimits = map(input.requiredLimits)
 
         output.requiredFeatureCount = input.requiredFeatures.size.toULong()
         if (input.requiredFeatures.isNotEmpty()) {
-            output.requiredFeatures = allocateBuffer((Int.SIZE_BYTES * input.requiredFeatures.size).toULong()).also { buffer ->
-                buffer.writeUInts(input.requiredFeatures.map { it.nativeVal }.toUIntArray())
-            }.handler.let(::ArrayHolder)
+            output.requiredFeatures = allocateFrom(IntArray(input.requiredFeatures.size) { input.requiredFeatures[it].nativeVal.toInt() })
         }
-
     }
-}
 
 private fun MemoryAllocator.map(input: RequiredLimits?): WGPULimits? = when (input) {
     null -> null
     else -> WGPULimits.allocate(this).also { output ->
+        // Limits that aren't set keep their default.
+        output.handler.fill(UNDEFINED_LIMIT)
+        output.nextInChain = null
         input.maxTextureDimension1D?.let {
             output.maxTextureDimension1D = it.toUInt()
         }

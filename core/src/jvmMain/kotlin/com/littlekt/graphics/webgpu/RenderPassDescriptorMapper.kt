@@ -1,13 +1,12 @@
 package com.littlekt.graphics.webgpu
 
 import com.littlekt.graphics.Color
-import ffi.MemoryAllocator
-import ffi.NativeAddress
-import io.ygdrasil.wgpu.WGPUColor
-import io.ygdrasil.wgpu.WGPURenderPassColorAttachment
-import io.ygdrasil.wgpu.WGPURenderPassDepthStencilAttachment
-import io.ygdrasil.wgpu.WGPURenderPassDescriptor
-import io.ygdrasil.wgpu.WGPUStringView
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.WGPUColor
+import com.littlekt.wgpu.WGPURenderPassColorAttachment
+import com.littlekt.wgpu.WGPURenderPassDepthStencilAttachment
+import com.littlekt.wgpu.WGPURenderPassDescriptor
+import com.littlekt.wgpu.WGPUStringView
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout.ADDRESS
 import java.lang.foreign.ValueLayout.JAVA_BYTE
@@ -26,11 +25,11 @@ import java.lang.foreign.ValueLayout.JAVA_LONG
  */
 internal class ReusableRenderPassDescriptor private constructor() {
     private val memory = MemoryAllocator()
-    private val descriptor = memory.allocate(RENDER_PASS_DESCRIPTOR_SIZE).handler
-    private val colors = memory.allocate(COLOR_ATTACHMENT_SIZE * MAX_COLOR_ATTACHMENTS).handler
-    private val depthStencil = memory.allocate(DEPTH_STENCIL_ATTACHMENT_SIZE).handler
-    private val label = memory.allocate(MAX_LABEL_BYTES.toLong()).handler
-    private val native: WGPURenderPassDescriptor = WGPURenderPassDescriptor(NativeAddress(descriptor))
+    private val descriptor = memory.allocate(RENDER_PASS_DESCRIPTOR_SIZE)
+    private val colors = memory.allocate(COLOR_ATTACHMENT_SIZE * MAX_COLOR_ATTACHMENTS)
+    private val depthStencil = memory.allocate(DEPTH_STENCIL_ATTACHMENT_SIZE)
+    private val label = memory.allocate(MAX_LABEL_BYTES.toLong())
+    private val native: WGPURenderPassDescriptor = WGPURenderPassDescriptor(descriptor)
 
     /** @return the native descriptor of [input], valid until the next call on this thread. */
     fun write(input: RenderPassDescriptor): WGPURenderPassDescriptor {
@@ -85,12 +84,12 @@ internal class ReusableRenderPassDescriptor private constructor() {
         val depthSlice = input.depthSlice
         val color = input.clearColor
         c.set(ADDRESS, base + WGPURenderPassColorAttachment.nextInChainOffset, MemorySegment.NULL)
-        c.set(ADDRESS, base + WGPURenderPassColorAttachment.viewOffset, input.view.segment.handler.handler)
+        c.set(ADDRESS, base + WGPURenderPassColorAttachment.viewOffset, input.view.segment.handler)
         c.set(JAVA_INT, base + WGPURenderPassColorAttachment.depthSliceOffset, depthSlice ?: -1)
         c.set(
             ADDRESS,
             base + WGPURenderPassColorAttachment.resolveTargetOffset,
-            if (resolveTarget != null) resolveTarget.segment.handler.handler else MemorySegment.NULL,
+            if (resolveTarget != null) resolveTarget.segment.handler else MemorySegment.NULL,
         )
         c.set(JAVA_INT, base + WGPURenderPassColorAttachment.loadOpOffset, input.loadOp.nativeVal.toInt())
         c.set(JAVA_INT, base + WGPURenderPassColorAttachment.storeOpOffset, input.storeOp.nativeVal.toInt())
@@ -110,7 +109,7 @@ internal class ReusableRenderPassDescriptor private constructor() {
 
     private fun writeDepthStencil(input: RenderPassDepthStencilAttachmentDescriptor) {
         val d = depthStencil
-        d.set(ADDRESS, WGPURenderPassDepthStencilAttachment.viewOffset, input.view.segment.handler.handler)
+        d.set(ADDRESS, WGPURenderPassDepthStencilAttachment.viewOffset, input.view.segment.handler)
         d.set(JAVA_INT, WGPURenderPassDepthStencilAttachment.depthLoadOpOffset, input.depthLoadOp.nativeOrZero())
         d.set(JAVA_INT, WGPURenderPassDepthStencilAttachment.depthStoreOpOffset, input.depthStoreOp.nativeOrZero())
         d.set(JAVA_FLOAT, WGPURenderPassDepthStencilAttachment.depthClearValueOffset, input.depthClearValue)
@@ -126,9 +125,9 @@ internal class ReusableRenderPassDescriptor private constructor() {
     private fun StoreOp?.nativeOrZero(): Int = if (this == null) 0 else nativeVal.toInt()
 
     companion object {
-        private const val RENDER_PASS_DESCRIPTOR_SIZE = 64L
-        private const val COLOR_ATTACHMENT_SIZE = 72L
-        private const val DEPTH_STENCIL_ATTACHMENT_SIZE = 40L
+        private const val RENDER_PASS_DESCRIPTOR_SIZE = WGPURenderPassDescriptor.SIZE
+        private const val COLOR_ATTACHMENT_SIZE = WGPURenderPassColorAttachment.SIZE
+        private const val DEPTH_STENCIL_ATTACHMENT_SIZE = WGPURenderPassDepthStencilAttachment.SIZE
         private const val MAX_COLOR_ATTACHMENTS = 8
         private const val MAX_LABEL_BYTES = 256
         private const val QUESTION_MARK = '?'.code.toByte()

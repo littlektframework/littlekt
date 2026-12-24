@@ -1,7 +1,7 @@
 package com.littlekt.graphics.webgpu
 
-import ffi.memoryScope
-import io.ygdrasil.wgpu.WGPUSurfaceTexture
+import com.littlekt.wgpu.memoryScope
+import com.littlekt.wgpu.WGPUSurfaceTexture
 import kotlin.test.Test
 import kotlin.test.assertNull
 

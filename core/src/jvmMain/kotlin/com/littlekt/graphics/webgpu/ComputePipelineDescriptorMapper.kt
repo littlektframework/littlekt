@@ -1,8 +1,8 @@
 package com.littlekt.graphics.webgpu
 
-import ffi.MemoryAllocator
-import io.ygdrasil.wgpu.WGPUComputePipelineDescriptor
-import io.ygdrasil.wgpu.WGPUProgrammableStageDescriptor
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.WGPUComputePipelineDescriptor
+import com.littlekt.wgpu.WGPUComputeState
 
 fun MemoryAllocator.map(input: ComputePipelineDescriptor): WGPUComputePipelineDescriptor =
     WGPUComputePipelineDescriptor.allocate(this).also { output ->
@@ -11,7 +11,7 @@ fun MemoryAllocator.map(input: ComputePipelineDescriptor): WGPUComputePipelineDe
         map(input.compute, output.compute)
     }
 
-fun MemoryAllocator.map(input: ProgrammableStage, output: WGPUProgrammableStageDescriptor) {
+fun MemoryAllocator.map(input: ProgrammableStage, output: WGPUComputeState) {
     output.module = input.module.segment
     map(input.entryPoint, output.entryPoint)
 }

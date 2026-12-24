@@ -75,7 +75,7 @@ kotlin {
         //noinspection UseTomlInstead
         val jvmMain by getting {
             dependencies {
-                implementation(libs.wgpu4k.native)
+                implementation(libs.wgpu)
                 implementation(libs.jna.platform)
                 implementation(libs.rococoa)
 

@@ -36,8 +36,8 @@ import com.littlekt.resources.internal.InternalResources
 import com.littlekt.util.Clipboard
 import com.littlekt.util.datastructure.fastForEach
 import com.littlekt.util.virtualNow
-import ffi.LibraryLoader
-import io.ygdrasil.wgpu.wgpuInstanceRelease
+import com.littlekt.wgpu.LibraryLoader
+import com.littlekt.wgpu.wgpuInstanceRelease
 import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

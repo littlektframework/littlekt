@@ -7,13 +7,11 @@ import com.littlekt.graphics.OrthographicCamera
 import com.littlekt.graphics.fullIndexedMesh
 import com.littlekt.graphics.g2d.SpriteBatch
 import com.littlekt.graphics.g2d.shape.ShapeRenderer
-import com.littlekt.graphics.webgpu.Backend
 import com.littlekt.graphics.webgpu.RenderPassDescriptor
 import com.littlekt.graphics.webgpu.colorAttachment
 import com.littlekt.input.Key
 import com.littlekt.input.Pointer
 import com.littlekt.log.Logger
-import ffi.LibraryLoader
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
@@ -76,17 +74,6 @@ class HeadlessContextTests {
                 batch.release()
                 released = true
             }
-        }
-    }
-
-    private val hasGpu: Boolean by lazy {
-        LibraryLoader.load()
-        try {
-            createInstance(Backend.ALL).requestAdapter(PowerPreference.HIGH_POWER, null)
-            true
-        } catch (e: IllegalStateException) {
-            println("Skipped without a GPU: ${e.message}")
-            false
         }
     }
 

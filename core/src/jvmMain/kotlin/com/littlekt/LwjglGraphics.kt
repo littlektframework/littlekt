@@ -18,34 +18,33 @@ import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Kernel32
 import darwin.CAMetalLayer
 import darwin.NSWindow
-import ffi.MemoryAllocator
-import ffi.NativeAddress
-import ffi.memoryScope
-import io.ygdrasil.wgpu.WGPUAdapter
-import io.ygdrasil.wgpu.WGPUInstance
-import io.ygdrasil.wgpu.WGPUNativeSType_InstanceExtras
-import io.ygdrasil.wgpu.WGPURequestAdapterCallback
-import io.ygdrasil.wgpu.WGPURequestAdapterCallbackInfo
-import io.ygdrasil.wgpu.WGPURequestAdapterOptions
-import io.ygdrasil.wgpu.WGPURequestAdapterStatus
-import io.ygdrasil.wgpu.WGPURequestAdapterStatus_Success
-import io.ygdrasil.wgpu.WGPUSType_SurfaceSourceAndroidNativeWindow
-import io.ygdrasil.wgpu.WGPUSType_SurfaceSourceMetalLayer
-import io.ygdrasil.wgpu.WGPUSType_SurfaceSourceWaylandSurface
-import io.ygdrasil.wgpu.WGPUSType_SurfaceSourceWindowsHWND
-import io.ygdrasil.wgpu.WGPUSType_SurfaceSourceXlibWindow
-import io.ygdrasil.wgpu.WGPUStringView
-import io.ygdrasil.wgpu.WGPUSurface
-import io.ygdrasil.wgpu.WGPUSurfaceDescriptor
-import io.ygdrasil.wgpu.WGPUSurfaceSourceAndroidNativeWindow
-import io.ygdrasil.wgpu.WGPUSurfaceSourceMetalLayer
-import io.ygdrasil.wgpu.WGPUSurfaceSourceWaylandSurface
-import io.ygdrasil.wgpu.WGPUSurfaceSourceWindowsHWND
-import io.ygdrasil.wgpu.WGPUSurfaceSourceXlibWindow
-import io.ygdrasil.wgpu.wgpuCreateInstance
-import io.ygdrasil.wgpu.wgpuInstanceCreateSurface
-import io.ygdrasil.wgpu.wgpuInstanceRelease
-import io.ygdrasil.wgpu.wgpuInstanceRequestAdapter
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.memoryScope
+import com.littlekt.wgpu.WGPUAdapter
+import com.littlekt.wgpu.WGPUInstance
+import com.littlekt.wgpu.WGPUSType_InstanceExtras
+import com.littlekt.wgpu.WGPURequestAdapterCallback
+import com.littlekt.wgpu.WGPURequestAdapterCallbackInfo
+import com.littlekt.wgpu.WGPURequestAdapterOptions
+import com.littlekt.wgpu.WGPUCallbackMode_AllowSpontaneous
+import com.littlekt.wgpu.WGPURequestAdapterStatus_Success
+import com.littlekt.wgpu.WGPUSType_SurfaceSourceAndroidNativeWindow
+import com.littlekt.wgpu.WGPUSType_SurfaceSourceMetalLayer
+import com.littlekt.wgpu.WGPUSType_SurfaceSourceWaylandSurface
+import com.littlekt.wgpu.WGPUSType_SurfaceSourceWindowsHWND
+import com.littlekt.wgpu.WGPUSType_SurfaceSourceXlibWindow
+import com.littlekt.wgpu.text
+import com.littlekt.wgpu.WGPUSurface
+import com.littlekt.wgpu.WGPUSurfaceDescriptor
+import com.littlekt.wgpu.WGPUSurfaceSourceAndroidNativeWindow
+import com.littlekt.wgpu.WGPUSurfaceSourceMetalLayer
+import com.littlekt.wgpu.WGPUSurfaceSourceWaylandSurface
+import com.littlekt.wgpu.WGPUSurfaceSourceWindowsHWND
+import com.littlekt.wgpu.WGPUSurfaceSourceXlibWindow
+import com.littlekt.wgpu.wgpuCreateInstance
+import com.littlekt.wgpu.wgpuInstanceCreateSurface
+import com.littlekt.wgpu.wgpuInstanceRelease
+import com.littlekt.wgpu.wgpuInstanceRequestAdapter
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.update
 import org.lwjgl.glfw.GLFW
@@ -236,7 +235,7 @@ class LwjglGraphics(private val context: LwjglContext) : Graphics, Releasable {
 }
 
 
-private fun WGPUInstance.getSurfaceFromMetalLayer(metalLayer: NativeAddress): WGPUSurface? = memoryScope { scope ->
+private fun WGPUInstance.getSurfaceFromMetalLayer(metalLayer: MemorySegment): WGPUSurface? = memoryScope { scope ->
 
     val surfaceDescriptor = WGPUSurfaceDescriptor.allocate(scope).apply {
         nextInChain = WGPUSurfaceSourceMetalLayer.allocate(scope).apply {
@@ -248,7 +247,7 @@ private fun WGPUInstance.getSurfaceFromMetalLayer(metalLayer: NativeAddress): WG
     return wgpuInstanceCreateSurface(this, surfaceDescriptor)
 }
 
-private fun WGPUInstance.getSurfaceFromX11Window(display: NativeAddress, window: ULong): WGPUSurface? = memoryScope { scope ->
+private fun WGPUInstance.getSurfaceFromX11Window(display: MemorySegment, window: ULong): WGPUSurface? = memoryScope { scope ->
 
     val surfaceDescriptor = WGPUSurfaceDescriptor.allocate(scope).apply {
         nextInChain = WGPUSurfaceSourceXlibWindow.allocate(scope).apply {
@@ -261,7 +260,7 @@ private fun WGPUInstance.getSurfaceFromX11Window(display: NativeAddress, window:
     return wgpuInstanceCreateSurface(this, surfaceDescriptor)
 }
 
-private fun WGPUInstance.getSurfaceFromAndroidWindow(window: NativeAddress): WGPUSurface? = memoryScope { scope ->
+private fun WGPUInstance.getSurfaceFromAndroidWindow(window: MemorySegment): WGPUSurface? = memoryScope { scope ->
 
     val surfaceDescriptor = WGPUSurfaceDescriptor.allocate(scope).apply {
         nextInChain = WGPUSurfaceSourceAndroidNativeWindow.allocate(scope).apply {
@@ -273,7 +272,7 @@ private fun WGPUInstance.getSurfaceFromAndroidWindow(window: NativeAddress): WGP
     return wgpuInstanceCreateSurface(this, surfaceDescriptor)
 }
 
-private fun WGPUInstance.getSurfaceFromWaylandWindow(display: NativeAddress, surface: NativeAddress): WGPUSurface? = memoryScope { scope ->
+private fun WGPUInstance.getSurfaceFromWaylandWindow(display: MemorySegment, surface: MemorySegment): WGPUSurface? = memoryScope { scope ->
 
     val surfaceDescriptor = WGPUSurfaceDescriptor.allocate(scope).apply {
         nextInChain = WGPUSurfaceSourceWaylandSurface.allocate(scope).apply {
@@ -286,7 +285,7 @@ private fun WGPUInstance.getSurfaceFromWaylandWindow(display: NativeAddress, sur
     return wgpuInstanceCreateSurface(this, surfaceDescriptor)
 }
 
-private fun WGPUInstance.getSurfaceFromWindows(hinstance: NativeAddress, hwnd: NativeAddress): WGPUSurface? = memoryScope { scope ->
+private fun WGPUInstance.getSurfaceFromWindows(hinstance: MemorySegment, hwnd: MemorySegment): WGPUSurface? = memoryScope { scope ->
 
     val surfaceDescriptor = WGPUSurfaceDescriptor.allocate(scope).apply {
         nextInChain = WGPUSurfaceSourceWindowsHWND.allocate(scope).apply {
@@ -300,10 +299,10 @@ private fun WGPUInstance.getSurfaceFromWindows(hinstance: NativeAddress, hwnd: N
 }
 
 private fun Long.toNativeAddress() = let { MemorySegment.ofAddress(it) }
-    .let { NativeAddress(it) }
+    .let { it }
 
 private fun Pointer.toNativeAddress() = let { MemorySegment.ofAddress(Pointer.nativeValue(this)) }
-    .let { NativeAddress(it) }
+    .let { it }
 
 private fun Long.toPointer(): Pointer = Pointer(this)
 
@@ -313,10 +312,10 @@ internal fun createInstance(backends: Backend): Instance = memoryScope { scope -
 }
 
 private fun MemoryAllocator.map(backend: Backend) =
-    io.ygdrasil.wgpu.WGPUInstanceDescriptor.allocate(this).also { output ->
-        output.nextInChain = io.ygdrasil.wgpu.WGPUInstanceExtras.allocate(this).also { nextInChain ->
+    com.littlekt.wgpu.WGPUInstanceDescriptor.allocate(this).also { output ->
+        output.nextInChain = com.littlekt.wgpu.WGPUInstanceExtras.allocate(this).also { nextInChain ->
             nextInChain.backends = backend.flag
-            nextInChain.chain.sType = WGPUNativeSType_InstanceExtras
+            nextInChain.chain.sType = WGPUSType_InstanceExtras
         }.handler
     }
 
@@ -330,27 +329,17 @@ internal fun Instance.requestAdapter(powerPreference: PowerPreference, surface: 
         if (surface != null) options.compatibleSurface = surface.segment
         options.powerPreference = powerPreference.nativeVal
 
-        val callback = WGPURequestAdapterCallback.allocate(scope, object : WGPURequestAdapterCallback {
-            override fun invoke(
-                status: WGPURequestAdapterStatus,
-                adapter: WGPUAdapter?,
-                message: WGPUStringView?,
-                userdata1: NativeAddress?,
-                userdata2: NativeAddress?
-            ) {
-                if (status == WGPURequestAdapterStatus_Success) {
-                    output.update { adapter }
-                } else {
-                    adapterLogger.error {
-                        "requestAdapter status=$status, message=${message?.data?.toKString(message.length)}"
-                    }
-                }
+        val callback = WGPURequestAdapterCallback.allocate(scope) { status, adapter, message, _, _ ->
+            if (status == WGPURequestAdapterStatus_Success) {
+                output.update { adapter }
+            } else {
+                adapterLogger.error { "requestAdapter status=$status, message=${message.text()}" }
             }
-        })
+        }
 
         val callbackInfo = WGPURequestAdapterCallbackInfo.allocate(scope).apply {
+            mode = WGPUCallbackMode_AllowSpontaneous
             this.callback = callback
-            this.userdata2 = scope.bufferOfAddress(callback.handler).handler
         }
 
         wgpuInstanceRequestAdapter(segment, options, callbackInfo)

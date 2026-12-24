@@ -2,92 +2,93 @@
 
 package com.littlekt.graphics.webgpu
 
+import java.lang.foreign.MemorySegment
+import java.lang.foreign.ValueLayout.JAVA_INT
 import com.littlekt.Releasable
 import com.littlekt.file.*
 import com.littlekt.log.Logger
 import com.littlekt.resources.BufferResourceInfo
 import com.littlekt.resources.TextureResourceInfo
-import io.ygdrasil.wgpu.wgpuDeviceCreateTexture
-import ffi.ArrayHolder
-import ffi.MemoryAllocator
-import ffi.MemoryBuffer
-import ffi.NativeAddress
-import ffi.memoryScope
-import io.ygdrasil.wgpu.WGPUAdapter
-import io.ygdrasil.wgpu.WGPUAdapterInfo
-import io.ygdrasil.wgpu.wgpuAdapterGetInfo
-import io.ygdrasil.wgpu.WGPUStringView
-import io.ygdrasil.wgpu.WGPUBackendType_D3D11
-import io.ygdrasil.wgpu.WGPUBackendType_D3D12
-import io.ygdrasil.wgpu.WGPUBackendType_Metal
-import io.ygdrasil.wgpu.WGPUBackendType_Vulkan
-import io.ygdrasil.wgpu.WGPUBackendType_OpenGL
-import io.ygdrasil.wgpu.WGPUBackendType_OpenGLES
-import io.ygdrasil.wgpu.WGPUBackendType_WebGPU
-import io.ygdrasil.wgpu.WGPUAdapterType_DiscreteGPU
-import io.ygdrasil.wgpu.WGPUAdapterType_IntegratedGPU
-import io.ygdrasil.wgpu.WGPUAdapterType_CPU
-import io.ygdrasil.wgpu.WGPUBuffer
-import io.ygdrasil.wgpu.WGPUBufferDescriptor
-import io.ygdrasil.wgpu.WGPUCommandEncoderDescriptor
-import io.ygdrasil.wgpu.WGPUCompositeAlphaMode
-import io.ygdrasil.wgpu.WGPUPresentMode
-import io.ygdrasil.wgpu.WGPUDevice
-import io.ygdrasil.wgpu.WGPUExtent3D
-import io.ygdrasil.wgpu.WGPULimits
-import io.ygdrasil.wgpu.WGPUPipelineLayoutDescriptor
-import io.ygdrasil.wgpu.WGPUQueue
-import io.ygdrasil.wgpu.WGPURequestAdapterStatus_Success
-import io.ygdrasil.wgpu.WGPURequestDeviceCallback
-import io.ygdrasil.wgpu.WGPURequestDeviceCallbackInfo
-import io.ygdrasil.wgpu.WGPUSType_ShaderSourceWGSL
-import io.ygdrasil.wgpu.WGPUSampler
-import io.ygdrasil.wgpu.WGPUShaderModule
-import io.ygdrasil.wgpu.WGPUShaderModuleDescriptor
-import io.ygdrasil.wgpu.WGPUShaderSourceWGSL
-import io.ygdrasil.wgpu.WGPUSurface
-import io.ygdrasil.wgpu.WGPUSurfaceCapabilities
-import io.ygdrasil.wgpu.WGPUSurfaceConfiguration
-import io.ygdrasil.wgpu.WGPUSurfaceTexture
-import io.ygdrasil.wgpu.WGPUTexture
-import io.ygdrasil.wgpu.WGPUTextureFormat
-import io.ygdrasil.wgpu.WGPUTextureView
-import io.ygdrasil.wgpu.WGPUTextureViewDescriptor
-import io.ygdrasil.wgpu.wgpuAdapterGetLimits
-import io.ygdrasil.wgpu.wgpuAdapterHasFeature
-import io.ygdrasil.wgpu.wgpuAdapterRelease
-import io.ygdrasil.wgpu.wgpuAdapterRequestDevice
-import io.ygdrasil.wgpu.wgpuBufferGetMappedRange
-import io.ygdrasil.wgpu.wgpuBufferRelease
-import io.ygdrasil.wgpu.wgpuBufferUnmap
-import io.ygdrasil.wgpu.wgpuDeviceCreateBindGroup
-import io.ygdrasil.wgpu.wgpuDeviceCreateBindGroupLayout
-import io.ygdrasil.wgpu.wgpuDeviceCreateBuffer
-import io.ygdrasil.wgpu.wgpuDeviceCreateCommandEncoder
-import io.ygdrasil.wgpu.wgpuDeviceCreateRenderPipeline
-import io.ygdrasil.wgpu.wgpuDeviceCreateComputePipeline
-import io.ygdrasil.wgpu.wgpuDeviceCreatePipelineLayout
-import io.ygdrasil.wgpu.wgpuDeviceCreateSampler
-import io.ygdrasil.wgpu.wgpuDeviceCreateShaderModule
-import io.ygdrasil.wgpu.wgpuDeviceGetLimits
-import io.ygdrasil.wgpu.wgpuDeviceGetQueue
-import io.ygdrasil.wgpu.wgpuDeviceHasFeature
-import io.ygdrasil.wgpu.wgpuDevicePoll
-import io.ygdrasil.wgpu.wgpuDeviceRelease
-import io.ygdrasil.wgpu.wgpuQueueRelease
-import io.ygdrasil.wgpu.wgpuQueueSubmit
-import io.ygdrasil.wgpu.wgpuQueueWriteBuffer
-import io.ygdrasil.wgpu.wgpuQueueWriteTexture
-import io.ygdrasil.wgpu.wgpuSamplerRelease
-import io.ygdrasil.wgpu.wgpuShaderModuleRelease
-import io.ygdrasil.wgpu.wgpuSurfaceConfigure
-import io.ygdrasil.wgpu.wgpuSurfaceGetCapabilities
-import io.ygdrasil.wgpu.wgpuSurfaceGetCurrentTexture
-import io.ygdrasil.wgpu.wgpuSurfacePresent
-import io.ygdrasil.wgpu.wgpuSurfaceRelease
-import io.ygdrasil.wgpu.wgpuTextureCreateView
-import io.ygdrasil.wgpu.wgpuTextureRelease
-import io.ygdrasil.wgpu.wgpuTextureViewRelease
+import com.littlekt.wgpu.wgpuDeviceCreateTexture
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.memoryScope
+import com.littlekt.wgpu.WGPUAdapter
+import com.littlekt.wgpu.WGPUAdapterInfo
+import com.littlekt.wgpu.wgpuAdapterGetInfo
+import com.littlekt.wgpu.WGPUStringView
+import com.littlekt.wgpu.WGPUBackendType_D3D11
+import com.littlekt.wgpu.WGPUBackendType_D3D12
+import com.littlekt.wgpu.WGPUBackendType_Metal
+import com.littlekt.wgpu.WGPUBackendType_Vulkan
+import com.littlekt.wgpu.WGPUBackendType_OpenGL
+import com.littlekt.wgpu.WGPUBackendType_OpenGLES
+import com.littlekt.wgpu.WGPUBackendType_WebGPU
+import com.littlekt.wgpu.WGPUAdapterType_DiscreteGPU
+import com.littlekt.wgpu.WGPUAdapterType_IntegratedGPU
+import com.littlekt.wgpu.WGPUAdapterType_CPU
+import com.littlekt.wgpu.WGPUBuffer
+import com.littlekt.wgpu.WGPUBufferDescriptor
+import com.littlekt.wgpu.WGPUCommandEncoderDescriptor
+import com.littlekt.wgpu.WGPUCompositeAlphaMode
+import com.littlekt.wgpu.WGPUPresentMode
+import com.littlekt.wgpu.WGPUDevice
+import com.littlekt.wgpu.WGPUExtent3D
+import com.littlekt.wgpu.WGPULimits
+import com.littlekt.wgpu.WGPUPipelineLayoutDescriptor
+import com.littlekt.wgpu.WGPUQueue
+import com.littlekt.wgpu.WGPUCallbackMode_AllowSpontaneous
+import com.littlekt.wgpu.WGPURequestDeviceStatus_Success
+import com.littlekt.wgpu.text
+import com.littlekt.wgpu.WGPURequestDeviceCallback
+import com.littlekt.wgpu.WGPURequestDeviceCallbackInfo
+import com.littlekt.wgpu.WGPUSType_ShaderSourceWGSL
+import com.littlekt.wgpu.WGPUSampler
+import com.littlekt.wgpu.WGPUShaderModule
+import com.littlekt.wgpu.WGPUShaderModuleDescriptor
+import com.littlekt.wgpu.WGPUShaderSourceWGSL
+import com.littlekt.wgpu.WGPUSurface
+import com.littlekt.wgpu.WGPUSurfaceCapabilities
+import com.littlekt.wgpu.WGPUSurfaceConfiguration
+import com.littlekt.wgpu.WGPUSurfaceTexture
+import com.littlekt.wgpu.WGPUTexture
+import com.littlekt.wgpu.WGPUTextureFormat
+import com.littlekt.wgpu.WGPUTextureView
+import com.littlekt.wgpu.WGPUTextureViewDescriptor
+import com.littlekt.wgpu.wgpuAdapterGetLimits
+import com.littlekt.wgpu.wgpuAdapterHasFeature
+import com.littlekt.wgpu.wgpuAdapterRelease
+import com.littlekt.wgpu.wgpuAdapterRequestDevice
+import com.littlekt.wgpu.wgpuBufferGetMappedRange
+import com.littlekt.wgpu.wgpuBufferRelease
+import com.littlekt.wgpu.wgpuBufferUnmap
+import com.littlekt.wgpu.wgpuDeviceCreateBindGroup
+import com.littlekt.wgpu.wgpuDeviceCreateBindGroupLayout
+import com.littlekt.wgpu.wgpuDeviceCreateBuffer
+import com.littlekt.wgpu.wgpuDeviceCreateCommandEncoder
+import com.littlekt.wgpu.wgpuDeviceCreateRenderPipeline
+import com.littlekt.wgpu.wgpuDeviceCreateComputePipeline
+import com.littlekt.wgpu.wgpuDeviceCreatePipelineLayout
+import com.littlekt.wgpu.wgpuDeviceCreateSampler
+import com.littlekt.wgpu.wgpuDeviceCreateShaderModule
+import com.littlekt.wgpu.wgpuDeviceGetLimits
+import com.littlekt.wgpu.wgpuDeviceGetQueue
+import com.littlekt.wgpu.wgpuDeviceHasFeature
+import com.littlekt.wgpu.wgpuDevicePoll
+import com.littlekt.wgpu.wgpuDeviceRelease
+import com.littlekt.wgpu.wgpuQueueRelease
+import com.littlekt.wgpu.wgpuQueueSubmit
+import com.littlekt.wgpu.wgpuQueueWriteBuffer
+import com.littlekt.wgpu.wgpuQueueWriteTexture
+import com.littlekt.wgpu.wgpuSamplerRelease
+import com.littlekt.wgpu.wgpuShaderModuleRelease
+import com.littlekt.wgpu.wgpuSurfaceConfigure
+import com.littlekt.wgpu.wgpuSurfaceGetCapabilities
+import com.littlekt.wgpu.wgpuSurfaceGetCurrentTexture
+import com.littlekt.wgpu.wgpuSurfacePresent
+import com.littlekt.wgpu.wgpuSurfaceRelease
+import com.littlekt.wgpu.wgpuTextureCreateView
+import com.littlekt.wgpu.wgpuTextureRelease
+import com.littlekt.wgpu.wgpuTextureViewRelease
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.update
 
@@ -151,22 +152,20 @@ actual class Device(val segment: WGPUDevice) : Releasable {
 
     actual fun createShaderModule(src: String): ShaderModule {
         return memoryScope { scope ->
-            ShaderModule(wgpuDeviceCreateShaderModule(segment, scope.map(src)) ?: error("fail to create shader module"))
+            val shader =
+                wgpuDeviceCreateShaderModule(segment, scope.map(src)) ?: error("fail to create shader module")
+            DeviceErrors.logCompilationErrors(scope, shader)
+            ShaderModule(shader)
         }
     }
 
     internal fun MemoryAllocator.map(input: String): WGPUShaderModuleDescriptor =
         WGPUShaderModuleDescriptor.allocate(this).also { output ->
-            output.nextInChain = mapCode(input).handler
+            val source = WGPUShaderSourceWGSL.allocate(this)
+            source.chain.sType = WGPUSType_ShaderSourceWGSL
+            map(input, source.code)
+            output.nextInChain = source.handler
         }
-
-    private fun MemoryAllocator.mapCode(input: String) = WGPUShaderModuleDescriptor.allocate(this).apply {
-        nextInChain = WGPUShaderSourceWGSL.allocate(this@mapCode).apply {
-            code.length = input.length.toULong()
-            code.data = allocateFrom(input)
-            chain.sType = WGPUSType_ShaderSourceWGSL
-        }.handler
-    }
 
 
     actual fun createRenderPipeline(desc: RenderPipelineDescriptor): RenderPipeline {
@@ -192,9 +191,7 @@ actual class Device(val segment: WGPUDevice) : Releasable {
             if (input.label != null) map(input.label, output.label)
             if (input.segments.isNotEmpty()) {
                 output.bindGroupLayoutCount = input.segments.size.toULong()
-                output.bindGroupLayouts = input.segments.map { it.handler }
-                    .let { bufferOfAddresses(it) }
-                    .let { ArrayHolder(it.handler) }
+                output.bindGroupLayouts = allocateAddresses(input.segments.map { it.handler })
             }
         }
 
@@ -397,8 +394,6 @@ actual class Adapter(var segment: WGPUAdapter) : Releasable {
         }
     }
 
-    private fun WGPUStringView.text(): String = data?.toKString(length) ?: ""
-
     /** The features which can be used to create devices on this adapter. */
     actual val features: List<Feature> by lazy {
         val list = mutableListOf<Feature>()
@@ -465,19 +460,19 @@ actual class Adapter(var segment: WGPUAdapter) : Releasable {
         val output = atomic<WGPUDevice?>(null)
         memoryScope { scope ->
 
-            val callback = WGPURequestDeviceCallback.allocate(scope) { status, device, message, userdata1, userdata2 ->
-                if (status == WGPURequestAdapterStatus_Success) {
+            val callback = WGPURequestDeviceCallback.allocate(scope) { status, device, message, _, _ ->
+                if (status == WGPURequestDeviceStatus_Success) {
                     output.update { device }
                 } else {
                     logger.log(Logger.Level.ERROR) {
-                        "requestDevice status=$status, message=${message?.data?.toKString(message.length)}"
+                        "requestDevice status=$status, message=${message.text()}"
                     }
                 }
             }
 
             val callbackInfo = WGPURequestDeviceCallbackInfo.allocate(scope).apply {
+                mode = WGPUCallbackMode_AllowSpontaneous
                 this.callback = callback
-                this.userdata2 = scope.bufferOfAddress(callback.handler).handler
             }
 
             wgpuAdapterRequestDevice(segment, scope.map(descriptor), callbackInfo)
@@ -505,7 +500,7 @@ actual class Queue(val segment: WGPUQueue) : Releasable {
             wgpuQueueSubmit(
                 segment,
                 cmdBuffers.size.toULong(),
-                scope.bufferOfAddresses(cmdBuffers.map { it.segment.handler }).handler.let(::ArrayHolder)
+                scope.allocateAddresses(cmdBuffers.map { it.segment.handler })
             )
         }
     }
@@ -522,7 +517,7 @@ actual class Queue(val segment: WGPUQueue) : Releasable {
             wgpuQueueWriteTexture(
                 segment,
                 destination.toNative(scope),
-                data.segment.let(::NativeAddress),
+                data.segment,
                 size.toULong(),
                 layout.toNative(scope),
                 copySize.toNative(scope),
@@ -550,7 +545,7 @@ actual class Queue(val segment: WGPUQueue) : Releasable {
 
     private fun dataBuffer(dataOffset: Long, data: GenericBuffer<*>, elementSize: Int) =
         if (dataOffset > 0) data.segment.asSlice(dataOffset * elementSize)
-            .let(::NativeAddress) else data.segment.let(::NativeAddress)
+             else data.segment
 
     actual fun writeBuffer(
         buffer: GPUBuffer,
@@ -642,7 +637,7 @@ actual class ShaderModule(val segment: WGPUShaderModule) : Releasable {
 }
 
 /** @return the texture or `null` if there is none, such as when the surface timed out or is outdated. */
-internal fun WGPUSurfaceTexture.textureOrNull(): WGPUTexture? = texture?.takeIf { it.handler.handler.address() != 0L }
+internal fun WGPUSurfaceTexture.textureOrNull(): WGPUTexture? = texture
 
 actual class Surface
 private constructor(private val native: WGPUSurface?, internal val headless: HeadlessSurface?) :
@@ -681,7 +676,7 @@ private constructor(private val native: WGPUSurface?, internal val headless: Hea
         return memoryScope { scope ->
             val surfaceTexture = WGPUSurfaceTexture.allocate(scope)
             wgpuSurfaceGetCurrentTexture(segment, surfaceTexture)
-            val texture = surfaceTexture.textureOrNull()?.let { WebGPUTexture(it, it.handler.handler.byteSize(), tracked = false) }
+            val texture = surfaceTexture.textureOrNull()?.let { WebGPUTexture(it, it.handler.byteSize(), tracked = false) }
             val status = surfaceTexture.status.let {
                     TextureStatus.from(it) ?: error("Invalid texture status: $it")
                 }
@@ -736,44 +731,27 @@ private constructor(private val native: WGPUSurface?, internal val headless: Hea
         }
     }
 
-    private fun WGPUSurfaceCapabilities.toTextureFormats(
-        formats: ArrayHolder<WGPUTextureFormat>
-    ) = UIntArray(formatCount.toInt()) { 0u }
-        .also {
-            MemoryBuffer(formats.handler, formatCount * Int.SIZE_BYTES.toULong())
-                .readUInts(it)
-        }
-        .map {
-            TextureFormat.from(it)
-                .also { if (it == null) logger.warn { "ignoring undefined format with value $it" } }
-        }
-        .filterNotNull()
-        .toSet()
+    private fun WGPUSurfaceCapabilities.toTextureFormats(formats: MemorySegment) =
+        formats.enums(formatCount)
+            .mapNotNull { value ->
+                TextureFormat.from(value)
+                    .also { if (it == null) logger.warn { "ignoring undefined format with value $value" } }
+            }
+            .toSet()
 
-    private fun WGPUSurfaceCapabilities.toAlphaMode(
-        alphaModes: ArrayHolder<WGPUCompositeAlphaMode>
-    ) = UIntArray(alphaModeCount.toInt()) { 0u }
-        .also {
-            MemoryBuffer(alphaModes.handler, alphaModeCount * Int.SIZE_BYTES.toULong())
-                .readUInts(it)
-        }
-        .map { value ->
-            AlphaMode.from(value)
-                .also { if (it == null) logger.warn { "ignoring undefined alpha mode with value $value" } }
-        }
-        .filterNotNull()
-        .toSet()
+    private fun WGPUSurfaceCapabilities.toAlphaMode(alphaModes: MemorySegment) =
+        alphaModes.enums(alphaModeCount)
+            .mapNotNull { value ->
+                AlphaMode.from(value)
+                    .also { if (it == null) logger.warn { "ignoring undefined alpha mode with value $value" } }
+            }
+            .toSet()
 
-    private fun WGPUSurfaceCapabilities.toPresentModes(
-        presentModes: ArrayHolder<WGPUPresentMode>
-    ) = UIntArray(presentModeCount.toInt()) { 0u }
-        .also {
-            MemoryBuffer(presentModes.handler, presentModeCount * Int.SIZE_BYTES.toULong())
-                .readUInts(it)
-        }
-        .mapNotNull { value -> PresentMode.from(value) }
-        .toSet()
+    private fun WGPUSurfaceCapabilities.toPresentModes(presentModes: MemorySegment) =
+        presentModes.enums(presentModeCount).mapNotNull { value -> PresentMode.from(value) }.toSet()
 
+    private fun MemorySegment.enums(count: ULong): List<UInt> =
+        reinterpret(count.toLong() * Int.SIZE_BYTES).toArray(JAVA_INT).map { it.toUInt() }
 
     actual fun getPreferredFormat(adapter: Adapter): TextureFormat {
         return getCapabilities(adapter).formats[0]
@@ -852,8 +830,8 @@ actual class GPUBuffer(val segment: WGPUBuffer, actual val size: Long) : Releasa
 
     actual fun getMappedRange(offset: Long, size: Long): ByteBuffer {
         val mappedRange = (wgpuBufferGetMappedRange(segment, offset.toULong(), size.toULong()) ?: error("Failed to get mapped range"))
-            .let { MemoryBuffer(it, size.toULong()) }
-        return ByteBufferImpl(size.toInt(), segment = mappedRange.handler.handler)
+            .reinterpret(size)
+        return ByteBufferImpl(size.toInt(), segment = mappedRange)
     }
 
     actual fun getMappedRange(): ByteBuffer = getMappedRange(0, size)
@@ -897,9 +875,6 @@ actual class SurfaceTexture(
     actual val status: TextureStatus,
 )
 
-private fun ByteArray.toBuffer(scope: MemoryAllocator): NativeAddress {
-    val memorySize = size.toULong() * Byte.SIZE_BYTES.toULong()
-    return scope.allocateBuffer(memorySize)
-        .also { buffer -> buffer.writeBytes(this) }
-        .handler
+private fun ByteArray.toBuffer(scope: MemoryAllocator): MemorySegment {
+    return scope.allocateFrom(this)
 }

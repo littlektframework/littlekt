@@ -1,12 +1,12 @@
 package com.littlekt.graphics.webgpu
 
 import com.littlekt.Releasable
-import io.ygdrasil.wgpu.WGPUBindGroup
-import io.ygdrasil.wgpu.WGPUBindGroupLayout
-import io.ygdrasil.wgpu.WGPUPipelineLayout
-import io.ygdrasil.wgpu.wgpuBindGroupLayoutRelease
-import io.ygdrasil.wgpu.wgpuBindGroupRelease
-import io.ygdrasil.wgpu.wgpuPipelineLayoutRelease
+import com.littlekt.wgpu.WGPUBindGroup
+import com.littlekt.wgpu.WGPUBindGroupLayout
+import com.littlekt.wgpu.WGPUPipelineLayout
+import com.littlekt.wgpu.wgpuBindGroupLayoutRelease
+import com.littlekt.wgpu.wgpuBindGroupRelease
+import com.littlekt.wgpu.wgpuPipelineLayoutRelease
 
 actual interface IntoBindingResource
 

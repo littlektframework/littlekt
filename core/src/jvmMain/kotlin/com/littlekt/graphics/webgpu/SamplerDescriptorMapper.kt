@@ -1,7 +1,7 @@
 package com.littlekt.graphics.webgpu
 
-import ffi.MemoryAllocator
-import io.ygdrasil.wgpu.WGPUSamplerDescriptor
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.WGPUSamplerDescriptor
 
 internal fun MemoryAllocator.map(input: SamplerDescriptor): WGPUSamplerDescriptor =
     WGPUSamplerDescriptor.allocate(this).also { output ->

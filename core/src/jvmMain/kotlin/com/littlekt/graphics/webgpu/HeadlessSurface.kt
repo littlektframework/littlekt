@@ -3,12 +3,13 @@ package com.littlekt.graphics.webgpu
 import com.littlekt.Releasable
 import com.littlekt.file.ByteBuffer
 import com.littlekt.graphics.Pixmap
-import ffi.memoryScope
-import io.ygdrasil.wgpu.WGPUBufferMapCallback
-import io.ygdrasil.wgpu.WGPUBufferMapCallbackInfo
-import io.ygdrasil.wgpu.WGPUMapAsyncStatus_Success
-import io.ygdrasil.wgpu.WGPUMapMode_Read
-import io.ygdrasil.wgpu.wgpuBufferMapAsync
+import com.littlekt.wgpu.memoryScope
+import com.littlekt.wgpu.WGPUBufferMapCallback
+import com.littlekt.wgpu.WGPUBufferMapCallbackInfo
+import com.littlekt.wgpu.WGPUCallbackMode_AllowSpontaneous
+import com.littlekt.wgpu.WGPUMapAsyncStatus_Success
+import com.littlekt.wgpu.WGPUMapMode_Read
+import com.littlekt.wgpu.wgpuBufferMapAsync
 
 private const val ROW_ALIGNMENT = 256
 
@@ -109,8 +110,8 @@ internal class HeadlessSurface(format: TextureFormat) : Releasable {
                 }
             val callbackInfo =
                 WGPUBufferMapCallbackInfo.allocate(scope).apply {
+                    mode = WGPUCallbackMode_AllowSpontaneous
                     this.callback = callback
-                    this.userdata2 = scope.bufferOfAddress(callback.handler).handler
                 }
             wgpuBufferMapAsync(
                 buffer.segment,

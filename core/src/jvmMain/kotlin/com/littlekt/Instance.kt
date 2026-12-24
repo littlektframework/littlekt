@@ -1,6 +1,6 @@
 package com.littlekt
 
-import io.ygdrasil.wgpu.WGPUInstance
+import com.littlekt.wgpu.WGPUInstance
 
 /**
  * @author Colton Daily

@@ -2,51 +2,48 @@ package com.littlekt.graphics.webgpu
 
 import com.littlekt.EngineStats
 import com.littlekt.Releasable
-import ffi.ArrayHolder
-import ffi.MemoryAllocator
-import ffi.globalMemory
-import ffi.memoryScope
-import io.ygdrasil.wgpu.WGPUCommandBuffer
-import io.ygdrasil.wgpu.WGPUCommandEncoder
-import io.ygdrasil.wgpu.WGPUComputePassDescriptor
-import io.ygdrasil.wgpu.WGPUComputePassEncoder
-import io.ygdrasil.wgpu.WGPUComputePipeline
-import io.ygdrasil.wgpu.WGPUComputePipelineDescriptor
-import io.ygdrasil.wgpu.WGPUOrigin3D
-import io.ygdrasil.wgpu.WGPURenderPassEncoder
-import io.ygdrasil.wgpu.WGPURenderPipeline
-import io.ygdrasil.wgpu.WGPUTexelCopyBufferLayout
-import io.ygdrasil.wgpu.WGPUTexelCopyTextureInfo
-import io.ygdrasil.wgpu.wgpuCommandBufferRelease
-import io.ygdrasil.wgpu.wgpuCommandEncoderCopyBufferToTexture
-import io.ygdrasil.wgpu.wgpuCommandEncoderCopyTextureToBuffer
-import io.ygdrasil.wgpu.wgpuCommandEncoderFinish
-import io.ygdrasil.wgpu.wgpuCommandEncoderRelease
-import io.ygdrasil.wgpu.wgpuComputePassEncoderDispatchWorkgroups
-import io.ygdrasil.wgpu.wgpuComputePassEncoderEnd
-import io.ygdrasil.wgpu.wgpuComputePassEncoderRelease
-import io.ygdrasil.wgpu.wgpuComputePassEncoderSetBindGroup
-import io.ygdrasil.wgpu.wgpuComputePassEncoderSetPipeline
-import io.ygdrasil.wgpu.wgpuComputePipelineRelease
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderDraw
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderDrawIndexed
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderEnd
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderRelease
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderSetBindGroup
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderSetIndexBuffer
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderSetPipeline
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderSetScissorRect
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderSetVertexBuffer
-import io.ygdrasil.wgpu.wgpuRenderPassEncoderSetViewport
-import io.ygdrasil.wgpu.wgpuRenderPipelineRelease
-import io.ygdrasil.wgpu.WGPUTexelCopyBufferInfo
-import io.ygdrasil.wgpu.wgpuCommandEncoderBeginRenderPass
-import io.ygdrasil.wgpu.wgpuCommandEncoderCopyBufferToBuffer
-import io.ygdrasil.wgpu.wgpuCommandEncoderBeginComputePass
-import java.lang.foreign.Arena
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.globalMemory
+import com.littlekt.wgpu.memoryScope
+import com.littlekt.wgpu.WGPUCommandBuffer
+import com.littlekt.wgpu.WGPUCommandEncoder
+import com.littlekt.wgpu.WGPUComputePassDescriptor
+import com.littlekt.wgpu.WGPUComputePassEncoder
+import com.littlekt.wgpu.WGPUComputePipeline
+import com.littlekt.wgpu.WGPUComputePipelineDescriptor
+import com.littlekt.wgpu.WGPUOrigin3D
+import com.littlekt.wgpu.WGPURenderPassEncoder
+import com.littlekt.wgpu.WGPURenderPipeline
+import com.littlekt.wgpu.WGPUTexelCopyBufferLayout
+import com.littlekt.wgpu.WGPUTexelCopyTextureInfo
+import com.littlekt.wgpu.wgpuCommandBufferRelease
+import com.littlekt.wgpu.wgpuCommandEncoderCopyBufferToTexture
+import com.littlekt.wgpu.wgpuCommandEncoderCopyTextureToBuffer
+import com.littlekt.wgpu.wgpuCommandEncoderFinish
+import com.littlekt.wgpu.wgpuCommandEncoderRelease
+import com.littlekt.wgpu.wgpuComputePassEncoderDispatchWorkgroups
+import com.littlekt.wgpu.wgpuComputePassEncoderEnd
+import com.littlekt.wgpu.wgpuComputePassEncoderRelease
+import com.littlekt.wgpu.wgpuComputePassEncoderSetBindGroup
+import com.littlekt.wgpu.wgpuComputePassEncoderSetPipeline
+import com.littlekt.wgpu.wgpuComputePipelineRelease
+import com.littlekt.wgpu.wgpuRenderPassEncoderDraw
+import com.littlekt.wgpu.wgpuRenderPassEncoderDrawIndexed
+import com.littlekt.wgpu.wgpuRenderPassEncoderEnd
+import com.littlekt.wgpu.wgpuRenderPassEncoderRelease
+import com.littlekt.wgpu.wgpuRenderPassEncoderSetBindGroup
+import com.littlekt.wgpu.wgpuRenderPassEncoderSetIndexBuffer
+import com.littlekt.wgpu.wgpuRenderPassEncoderSetPipeline
+import com.littlekt.wgpu.wgpuRenderPassEncoderSetScissorRect
+import com.littlekt.wgpu.wgpuRenderPassEncoderSetVertexBuffer
+import com.littlekt.wgpu.wgpuRenderPassEncoderSetViewport
+import com.littlekt.wgpu.wgpuRenderPipelineRelease
+import com.littlekt.wgpu.WGPUTexelCopyBufferInfo
+import com.littlekt.wgpu.wgpuCommandEncoderBeginRenderPass
+import com.littlekt.wgpu.wgpuCommandEncoderCopyBufferToBuffer
+import com.littlekt.wgpu.wgpuCommandEncoderBeginComputePass
 import java.lang.foreign.MemorySegment
-import java.lang.foreign.SegmentAllocator
-import java.lang.foreign.ValueLayout
+import java.lang.foreign.ValueLayout.JAVA_INT
 
 actual class RenderPipeline(val segment: WGPURenderPipeline) : Releasable {
 
@@ -224,13 +221,13 @@ actual class RenderPassEncoder(val segment: WGPURenderPassEncoder, actual val la
 
     actual fun setBindGroup(index: Int, bindGroup: BindGroup, dynamicOffset: Int) {
         val offsets = dynamicOffsetBuffers.get()
-        offsets.buffer.writeInt(dynamicOffset, 0u)
+        offsets.set(JAVA_INT, 0L, dynamicOffset)
         wgpuRenderPassEncoderSetBindGroup(
             segment,
             index.toUInt(),
             bindGroup.segment,
-            1u,
-            offsets.holder,
+            1uL,
+            offsets,
         )
         EngineStats.setBindGroupCalls += 1
     }
@@ -239,22 +236,18 @@ actual class RenderPassEncoder(val segment: WGPURenderPassEncoder, actual val la
         if (dynamicOffsets.isNotEmpty() && dynamicOffsets.size <= MAX_DYNAMIC_OFFSETS) {
             val offsets = dynamicOffsetBuffers.get()
             for (i in dynamicOffsets.indices) {
-                offsets.buffer.writeInt(dynamicOffsets[i].toInt(), (i * Int.SIZE_BYTES).toULong())
+                offsets.setAtIndex(JAVA_INT, i.toLong(), dynamicOffsets[i].toInt())
             }
             wgpuRenderPassEncoderSetBindGroup(
                 segment,
                 index.toUInt(),
                 bindGroup.segment,
                 dynamicOffsets.size.toULong(),
-                offsets.holder,
+                offsets,
             )
         } else if (dynamicOffsets.isNotEmpty()) {
             memoryScope { scope ->
-                val dynamicOffsets = dynamicOffsets.map { it.toInt()}
-                    .toIntArray()
-                val offsets = scope.allocateBuffer((dynamicOffsets.size * Long.SIZE_BYTES).toULong())
-                    .also { buffer -> buffer.writeInts(dynamicOffsets) }
-                    .let { ArrayHolder<UInt>(it.handler) }
+                val offsets = scope.allocateFrom(IntArray(dynamicOffsets.size) { dynamicOffsets[it].toInt() })
                 wgpuRenderPassEncoderSetBindGroup(
                     segment,
                     index.toUInt(),
@@ -264,7 +257,7 @@ actual class RenderPassEncoder(val segment: WGPURenderPassEncoder, actual val la
                 )
             }
         } else {
-            wgpuRenderPassEncoderSetBindGroup(segment, index.toUInt(), bindGroup.segment, 0u, null)
+            wgpuRenderPassEncoderSetBindGroup(segment, index.toUInt(), bindGroup.segment, 0uL, null)
         }
         EngineStats.setBindGroupCalls += 1
     }
@@ -302,13 +295,9 @@ actual class RenderPassEncoder(val segment: WGPURenderPassEncoder, actual val la
 
 }
 
-private class DynamicOffsets {
-    val buffer = globalMemory.allocateBuffer((MAX_DYNAMIC_OFFSETS * Int.SIZE_BYTES).toULong())
-    val holder = ArrayHolder<UInt>(buffer.handler)
-}
-
 private const val MAX_DYNAMIC_OFFSETS = 16
-private val dynamicOffsetBuffers: ThreadLocal<DynamicOffsets> = ThreadLocal.withInitial { DynamicOffsets() }
+private val dynamicOffsetBuffers: ThreadLocal<MemorySegment> =
+    ThreadLocal.withInitial { globalMemory.allocate(MAX_DYNAMIC_OFFSETS * JAVA_INT.byteSize()) }
 
 actual class ComputePipeline(val segment: WGPUComputePipeline) : Releasable {
     actual override fun release() {
@@ -327,14 +316,14 @@ actual class ComputePassEncoder(val segment: WGPUComputePassEncoder) : Releasabl
     }
 
     actual fun setBindGroup(index: Int, bindGroup: BindGroup) {
-        wgpuComputePassEncoderSetBindGroup(segment, index.toUInt(), bindGroup.segment, 0u, null)
+        wgpuComputePassEncoderSetBindGroup(segment, index.toUInt(), bindGroup.segment, 0uL, null)
         EngineStats.setBindGroupCalls += 1
     }
 
     actual fun setBindGroup(index: Int, bindGroup: BindGroup, dynamicOffset: Int) {
         val offsets = dynamicOffsetBuffers.get()
-        offsets.buffer.writeInt(dynamicOffset, 0u)
-        wgpuComputePassEncoderSetBindGroup(segment, index.toUInt(), bindGroup.segment, 1u, offsets.holder)
+        offsets.set(JAVA_INT, 0L, dynamicOffset)
+        wgpuComputePassEncoderSetBindGroup(segment, index.toUInt(), bindGroup.segment, 1uL, offsets)
         EngineStats.setBindGroupCalls += 1
     }
 
@@ -348,14 +337,14 @@ actual class ComputePassEncoder(val segment: WGPUComputePassEncoder) : Releasabl
         }
         val offsets = dynamicOffsetBuffers.get()
         for (i in dynamicOffsets.indices) {
-            offsets.buffer.writeInt(dynamicOffsets[i].toInt(), (i * Int.SIZE_BYTES).toULong())
+            offsets.setAtIndex(JAVA_INT, i.toLong(), dynamicOffsets[i].toInt())
         }
         wgpuComputePassEncoderSetBindGroup(
             segment,
             index.toUInt(),
             bindGroup.segment,
             dynamicOffsets.size.toULong(),
-            offsets.holder,
+            offsets,
         )
         EngineStats.setBindGroupCalls += 1
     }

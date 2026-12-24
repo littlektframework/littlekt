@@ -900,7 +900,7 @@ enum class TextureStatus {
     /** No issues. */
     SUCCESS,
 
-    /** Unable to get the next frame, timed out. */
+    /** Unable to get the next frame in time or the window can't be seen. */
     TIMEOUT,
 
     /** The surface under the swap chain has changed. */
@@ -909,11 +909,8 @@ enum class TextureStatus {
     /** The surface under the swap chain is lost */
     LOST,
 
-    /** The surface under the swap chain has ran out of memory. */
-    OUT_OF_MEMORY,
-
-    /** The surface under the swap chain lost the device. */
-    DEVICE_LOST;
+    /** The surface isn't configured or the device is lost or out of memory. */
+    ERROR;
 
     companion object
 }

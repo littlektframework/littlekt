@@ -2,8 +2,18 @@
 
 ## 0.14.0 (SNAPSHOT)
 
+### Breaking
+
+- BREAKING: Update desktop to `wgpu` `31` with our own `com.littlekt:wgpu` library instead of `wgpu4k-native`.
+    - Migration: change imports of `io.ygdrasil.wgpu` and `ffi` to `com.littlekt.wgpu`, if you call wgpu yourself.
+- BREAKING: Replace `TextureStatus.OUT_OF_MEMORY` & `TextureStatus.DEVICE_LOST` with `TextureStatus.ERROR`.
+- BREAKING: Remove `Backend.DX11`, which `wgpu` never supported.
+- BREAKING: GPU errors, such as invalid shaders, are logged on desktop instead of crashing the game, like on web.
+
 ### Changes
 
+- Support `Feature.CLIP_DISTANCES` & `Feature.DUAL_SOURCE_BLENDING` on desktop.
+- Fix labels & shaders with characters outside of ASCII being cut off on desktop.
 - Fix `UniqueId` giving two threads the same first id, so a model loaded beside others could be drawn with the textures of another.
 - Fix `TextureFormat.R16_FLOAT` creating an `RG16_FLOAT` texture on the JVM.
 

@@ -1,10 +1,8 @@
 package com.littlekt.graphics.webgpu
 
-import ffi.MemoryAllocator
-import io.ygdrasil.wgpu.WGPUBindGroupLayoutDescriptor
-import io.ygdrasil.wgpu.WGPUBindGroupLayoutEntry
-import io.ygdrasil.wgpu.WGPUChainedStruct
-import io.ygdrasil.wgpu.WGPUNativeSType_BindGroupEntryExtras
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.WGPUBindGroupLayoutDescriptor
+import com.littlekt.wgpu.WGPUBindGroupLayoutEntry
 
 fun MemoryAllocator.map(input: BindGroupLayoutDescriptor): WGPUBindGroupLayoutDescriptor =
     WGPUBindGroupLayoutDescriptor.allocate(this).also { output ->
@@ -31,19 +29,11 @@ fun MemoryAllocator.map(input: BindGroupLayoutEntry, output: WGPUBindGroupLayout
             buffer.hasDynamicOffset = bindingType.hasDynamicOffset
             buffer.minBindingSize = bindingType.minBindingSize.toULong()
             buffer.type = bindingType.type.nativeVal
-
-            val chain = WGPUChainedStruct.allocate(this)
-            chain.sType = WGPUNativeSType_BindGroupEntryExtras
-            buffer.nextInChain = chain.handler
         }
 
         is SamplerBindingLayout -> {
             val sampler = output.sampler
             sampler.type = bindingType.type.nativeVal
-
-            val chain = WGPUChainedStruct.allocate(this)
-            chain.sType = WGPUNativeSType_BindGroupEntryExtras
-            sampler.nextInChain = chain.handler
         }
 
         is TextureBindingLayout -> {
@@ -51,10 +41,6 @@ fun MemoryAllocator.map(input: BindGroupLayoutEntry, output: WGPUBindGroupLayout
             texture.multisampled = bindingType.multisampled
             texture.sampleType = bindingType.sampleType.nativeVal
             texture.viewDimension = bindingType.viewDimension.nativeVal
-
-            val chain = WGPUChainedStruct.allocate(this)
-            chain.sType = WGPUNativeSType_BindGroupEntryExtras
-            texture.nextInChain = chain.handler
         }
     }
 

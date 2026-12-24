@@ -1,8 +1,8 @@
 package com.littlekt.graphics.webgpu
 
-import ffi.MemoryAllocator
-import io.ygdrasil.wgpu.WGPUBindGroupDescriptor
-import io.ygdrasil.wgpu.WGPUBindGroupEntry
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.WGPUBindGroupDescriptor
+import com.littlekt.wgpu.WGPUBindGroupEntry
 
 internal fun MemoryAllocator.map(input: BindGroupDescriptor): WGPUBindGroupDescriptor =
     WGPUBindGroupDescriptor.allocate(this).also { output ->

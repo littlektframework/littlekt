@@ -1,20 +1,22 @@
 package com.littlekt.graphics.webgpu
 
-import ffi.MemoryAllocator
-import io.ygdrasil.wgpu.WGPUBlendComponent
-import io.ygdrasil.wgpu.WGPUBlendState
-import io.ygdrasil.wgpu.WGPUColorTargetState
-import io.ygdrasil.wgpu.WGPUDepthStencilState
-import io.ygdrasil.wgpu.WGPUFragmentState
-import io.ygdrasil.wgpu.WGPUMultisampleState
-import io.ygdrasil.wgpu.WGPUPrimitiveState
-import io.ygdrasil.wgpu.WGPURenderPipelineDescriptor
-import io.ygdrasil.wgpu.WGPUStencilFaceState
-import io.ygdrasil.wgpu.WGPUStringView
-import io.ygdrasil.wgpu.WGPUVertexAttribute
-import io.ygdrasil.wgpu.WGPUVertexBufferLayout
-import io.ygdrasil.wgpu.WGPUVertexState
-import io.ygdrasil.wgpu.toUInt
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.WGPUBlendComponent
+import com.littlekt.wgpu.WGPUBlendState
+import com.littlekt.wgpu.WGPUColorTargetState
+import com.littlekt.wgpu.WGPUDepthStencilState
+import com.littlekt.wgpu.WGPUFragmentState
+import com.littlekt.wgpu.WGPUMultisampleState
+import com.littlekt.wgpu.WGPUOptionalBool_False
+import com.littlekt.wgpu.WGPUOptionalBool_True
+import com.littlekt.wgpu.WGPUPrimitiveState
+import com.littlekt.wgpu.WGPURenderPipelineDescriptor
+import com.littlekt.wgpu.WGPUStencilFaceState
+import com.littlekt.wgpu.WGPUStringView
+import com.littlekt.wgpu.WGPUVertexAttribute
+import com.littlekt.wgpu.WGPUVertexBufferLayout
+import com.littlekt.wgpu.WGPUVertexState
+import com.littlekt.wgpu.set
 
 internal fun MemoryAllocator.map(input: RenderPipelineDescriptor) =
     WGPURenderPipelineDescriptor.allocate(this).also { output ->
@@ -71,7 +73,7 @@ private fun MemoryAllocator.map(input: DepthStencilState): WGPUDepthStencilState
     WGPUDepthStencilState.allocate(this)
         .also { output ->
             output.format = input.format.nativeVal
-            output.depthWriteEnabled = input.depthWriteEnabled.toUInt()
+            output.depthWriteEnabled = if (input.depthWriteEnabled) WGPUOptionalBool_True else WGPUOptionalBool_False
             output.depthCompare = input.depthCompare.nativeVal
             map(input.stencil.front, output.stencilFront)
             map(input.stencil.back, output.stencilBack)
@@ -143,6 +145,5 @@ private fun MemoryAllocator.map(
 }
 
 internal fun MemoryAllocator.map(input: String, output: WGPUStringView) {
-    output.data = allocateFrom(input)
-    output.length = input.length.toULong()
+    output.set(this, input)
 }

@@ -1,9 +1,8 @@
 package com.littlekt.graphics.webgpu
 
-import ffi.ArrayHolder
-import ffi.MemoryAllocator
-import io.ygdrasil.wgpu.WGPUExtent3D
-import io.ygdrasil.wgpu.WGPUTextureDescriptor
+import com.littlekt.wgpu.MemoryAllocator
+import com.littlekt.wgpu.WGPUExtent3D
+import com.littlekt.wgpu.WGPUTextureDescriptor
 
 internal fun MemoryAllocator.map(input: TextureDescriptor) = WGPUTextureDescriptor.allocate(this).also { output ->
     if (input.label != null) map(input.label, output.label)

@@ -1,10 +1,10 @@
 package com.littlekt.graphics.webgpu
 
-import io.ygdrasil.wgpu.WGPUPrimitiveTopology_LineList
-import io.ygdrasil.wgpu.WGPUPrimitiveTopology_LineStrip
-import io.ygdrasil.wgpu.WGPUPrimitiveTopology_PointList
-import io.ygdrasil.wgpu.WGPUPrimitiveTopology_TriangleList
-import io.ygdrasil.wgpu.*
+import com.littlekt.wgpu.WGPUPrimitiveTopology_LineList
+import com.littlekt.wgpu.WGPUPrimitiveTopology_LineStrip
+import com.littlekt.wgpu.WGPUPrimitiveTopology_PointList
+import com.littlekt.wgpu.WGPUPrimitiveTopology_TriangleList
+import com.littlekt.wgpu.*
 
 val PrimitiveTopology.nativeVal: UInt
     get() =
@@ -425,15 +425,20 @@ val TextureStatus.nativeVal: UInt
             TextureStatus.TIMEOUT -> WGPUSurfaceGetCurrentTextureStatus_Timeout
             TextureStatus.OUTDATED -> WGPUSurfaceGetCurrentTextureStatus_Outdated
             TextureStatus.LOST -> WGPUSurfaceGetCurrentTextureStatus_Lost
-            TextureStatus.OUT_OF_MEMORY -> WGPUSurfaceGetCurrentTextureStatus_OutOfMemory
-            TextureStatus.DEVICE_LOST -> WGPUSurfaceGetCurrentTextureStatus_DeviceLost
+            TextureStatus.ERROR -> WGPUSurfaceGetCurrentTextureStatus_Error
         }
 
-fun TextureStatus.Companion.from(nativeVal: UInt): TextureStatus? {
-    val values = TextureStatus.entries
-    for (i in values.indices) if (values[i].nativeVal == nativeVal) return values[i]
-    return null
-}
+fun TextureStatus.Companion.from(nativeVal: UInt): TextureStatus? =
+    when (nativeVal) {
+        WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal,
+        WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal -> TextureStatus.SUCCESS
+        WGPUSurfaceGetCurrentTextureStatus_Timeout,
+        WGPUSurfaceGetCurrentTextureStatus_Occluded -> TextureStatus.TIMEOUT
+        WGPUSurfaceGetCurrentTextureStatus_Outdated -> TextureStatus.OUTDATED
+        WGPUSurfaceGetCurrentTextureStatus_Lost -> TextureStatus.LOST
+        WGPUSurfaceGetCurrentTextureStatus_Error -> TextureStatus.ERROR
+        else -> null
+    }
 
 @JvmInline
 value class Backend(val flag: ULong) {
@@ -448,11 +453,10 @@ value class Backend(val flag: ULong) {
         val VULKAN: Backend = Backend(WGPUInstanceBackend_Vulkan)
         val GL: Backend = Backend(WGPUInstanceBackend_GL)
         val METAL: Backend = Backend(WGPUInstanceBackend_Metal)
-        val DX11: Backend = Backend(WGPUInstanceBackend_DX11)
         val DX12: Backend = Backend(WGPUInstanceBackend_DX12)
         val ALL: Backend = Backend(WGPUInstanceBackend_All)
 
-        private val all = VULKAN or GL or METAL or DX11 or DX12
+        private val all = VULKAN or GL or METAL or DX12
     }
 }
 
@@ -470,8 +474,6 @@ val Feature.nativeVal: UInt
             Feature.RG11B10UFLOAT_RENDERABLE -> WGPUFeatureName_RG11B10UfloatRenderable
             Feature.BGRA8UNORM_STORAGE -> WGPUFeatureName_BGRA8UnormStorage
             Feature.FLOAT32_FILTERABLE -> WGPUFeatureName_Float32Filterable
-            Feature.CLIP_DISTANCES ->
-                WGPUFeatureName_Undefined // TODO check if this exists in WGPU in the future
-            Feature.DUAL_SOURCE_BLENDING ->
-                WGPUFeatureName_Undefined // TODO check if this exists in WGPU in the future
+            Feature.CLIP_DISTANCES -> WGPUFeatureName_ClipDistances
+            Feature.DUAL_SOURCE_BLENDING -> WGPUFeatureName_DualSourceBlending
         }
