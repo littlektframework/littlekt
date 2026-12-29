@@ -19,6 +19,16 @@ class GlyphPathTests {
     }
 
     @Test
+    fun test_bounding_box_includes_quadratic_peak_between_endpoints() {
+        val path = GlyphPath()
+        path.moveTo(0f, 0f)
+        path.quadTo(13f, 26f, 26f, 13f)
+
+        // y(t) = 52t - 39t² reaches its maximum at t = 2/3.
+        assertEquals(52f / 3f, path.calculateBoundingBox().y2, 1e-4f)
+    }
+
+    @Test
     fun test_extend_rect_covers_the_entire_rectangle() {
         val path = GlyphPath()
         path.extend(Rect(1f, 2f, 4f, 3f))
