@@ -7,6 +7,18 @@ import kotlin.test.assertEquals
 class GlyphPathTests {
 
     @Test
+    fun test_bounding_box_after_recalculate_uses_only_transformed_points() {
+        val path = GlyphPath()
+        path.moveTo(2f, 4f)
+        path.lineTo(6f, 10f)
+        assertEquals(Rect(2f, 4f, 4f, 6f), path.calculateBoundingBox())
+
+        path.recalculate(x = 10, y = 20, scaleX = 0.5f, scaleY = 0.5f)
+
+        assertEquals(Rect(11f, 15f, 2f, 3f), path.calculateBoundingBox())
+    }
+
+    @Test
     fun test_extend_rect_covers_the_entire_rectangle() {
         val path = GlyphPath()
         path.extend(Rect(1f, 2f, 4f, 3f))

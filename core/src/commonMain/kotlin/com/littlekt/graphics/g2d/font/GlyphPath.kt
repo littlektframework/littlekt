@@ -93,6 +93,7 @@ data class GlyphPath(val unitsPerEm: Int = 1000) {
     }
 
     fun calculateBoundingBox(): Rect {
+        rectBuilder.reset()
         var startX = 0f
         var startY = 0f
         var prevX = 0f
