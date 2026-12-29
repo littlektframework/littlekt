@@ -47,7 +47,6 @@ data class GlyphPath(val unitsPerEm: Int = 1000) {
 
     fun extend(rect: Rect) {
         moveTo(rect.x, rect.y)
-        lineTo(rect.x2, rect.y2)
         lineTo(rect.x2, rect.y)
         lineTo(rect.x2, rect.y2)
         lineTo(rect.x, rect.y2)
@@ -94,6 +93,7 @@ data class GlyphPath(val unitsPerEm: Int = 1000) {
     }
 
     fun calculateBoundingBox(): Rect {
+        rectBuilder.reset()
         var startX = 0f
         var startY = 0f
         var prevX = 0f

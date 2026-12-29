@@ -190,11 +190,24 @@ class RectBuilder {
     }
 
     fun addQuad(x0: Float, y0: Float, x1: Float, y1: Float, x: Float, y: Float) {
-        val cp1x = x0 + 2f / 3f * (x1 - x0)
-        val cp1y = y0 + 2f / 3f * (y1 - y0)
-        val cp2x = cp1x + 1f / 3f * (x - x0)
-        val cp2y = cp1y + 1f / 3f * (y - y0)
-        addBezier(x0, y0, cp1x, cp1y, cp2x, cp2y, x, y)
+        include(x0, y0)
+        include(x, y)
+        includeQuadExtremum(x0, x1, x, ::includeX)
+        includeQuadExtremum(y0, y1, y, ::includeY)
+    }
+
+    private inline fun includeQuadExtremum(
+        start: Float,
+        control: Float,
+        end: Float,
+        include: (Float) -> Unit
+    ) {
+        if (control >= min(start, end) && control <= max(start, end)) return
+
+        // Solve the linear derivative directly to avoid rounding a quadratic into a cubic.
+        val delta = control - start
+        val t = delta / (delta + (control - end))
+        include(start + t * delta)
     }
 
     private fun derive(v0: Float, v1: Float, v2: Float, v3: Float, t: Float): Float {
