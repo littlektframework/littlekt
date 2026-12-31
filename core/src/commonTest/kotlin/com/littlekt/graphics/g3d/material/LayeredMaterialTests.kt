@@ -173,6 +173,16 @@ class LayeredMaterialTests {
     }
 
     @Test
+    fun test_shader_samples_only_layers_with_weight() {
+        for (mapping in Mapping.entries) {
+            val src = fragmentSrc(features(listOf(fullLayer(), fullLayer()), mapping = mapping))
+            assertTrue(src.contains("let used0 = raw_weights.x > 0.0 || no_weights;"))
+            assertTrue(src.contains("let used1 = raw_weights.y > 0.0;"))
+            assertTrue(Regex("if \\(used1[^)]*\\) \\{").containsMatchIn(src), src)
+        }
+    }
+
+    @Test
     fun test_blend_weights_falls_back_to_first_layer() {
         val result =
             LayeredMaterial.blendWeights(Vec4f(0f), Vec4f(0f), 4, 0.5f, MutableVec4f())

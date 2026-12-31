@@ -632,20 +632,18 @@ object Standard {
                         return 1.0;
                       }
                       let depth = ndc.z - shadow.params.x;
-                      let texel = 1.0 / vec2f(textureDimensions(shadow_texture));
-                      var visibility = 0.0;
-                      for (var y = -1; y <= 1; y++) {
-                        for (var x = -1; x <= 1; x++) {
-                          visibility += textureSampleCompareLevel(
-                            shadow_texture,
-                            shadow_sampler,
-                            uv + vec2(f32(x), f32(y)) * texel,
-                            cascade,
-                            depth,
-                          );
-                        }
-                      }
-                      return visibility / 9.0;
+                      let size = vec2f(textureDimensions(shadow_texture));
+                      let position = uv * size - 0.5;
+                      let f = fract(position);
+                      let base = position - f + 0.5;
+                      let weight_a = 2.0 - f;
+                      let weight_b = 1.0 + f;
+                      let a = (base - 1.0 + 1.0 / weight_a) / size;
+                      let b = (base + 1.0 + f / weight_b) / size;
+                      return (textureSampleCompareLevel(shadow_texture, shadow_sampler, a, cascade, depth) * weight_a.x * weight_a.y +
+                        textureSampleCompareLevel(shadow_texture, shadow_sampler, vec2(b.x, a.y), cascade, depth) * weight_b.x * weight_a.y +
+                        textureSampleCompareLevel(shadow_texture, shadow_sampler, vec2(a.x, b.y), cascade, depth) * weight_a.x * weight_b.y +
+                        textureSampleCompareLevel(shadow_texture, shadow_sampler, b, cascade, depth) * weight_b.x * weight_b.y) / 9.0;
                     }
 
                     fn dirLightVisibility(world_pos : vec3f, normal : vec3f) -> f32 {
@@ -720,8 +718,22 @@ object Standard {
                       if (any(uv < vec2(0.0)) || any(uv > vec2(1.0)) || ndc.z > 1.0) {
                         return 1.0;
                       }
-                      let texel = 1.0 / vec2f(textureDimensions(spot_shadow_texture));
+                      let size = vec2f(textureDimensions(spot_shadow_texture));
+                      let texel = 1.0 / size;
                       let radius = i32(spot_shadow.settings.x);
+                      if (radius == 1) {
+                        let position = uv * size - 0.5;
+                        let f = fract(position);
+                        let base = position - f + 0.5;
+                        let weight_a = 2.0 - f;
+                        let weight_b = 1.0 + f;
+                        let a = (base - 1.0 + 1.0 / weight_a) * texel;
+                        let b = (base + 1.0 + f / weight_b) * texel;
+                        return (textureSampleCompareLevel(spot_shadow_texture, spot_shadow_sampler, a, index, ndc.z) * weight_a.x * weight_a.y +
+                          textureSampleCompareLevel(spot_shadow_texture, spot_shadow_sampler, vec2(b.x, a.y), index, ndc.z) * weight_b.x * weight_a.y +
+                          textureSampleCompareLevel(spot_shadow_texture, spot_shadow_sampler, vec2(a.x, b.y), index, ndc.z) * weight_a.x * weight_b.y +
+                          textureSampleCompareLevel(spot_shadow_texture, spot_shadow_sampler, b, index, ndc.z) * weight_b.x * weight_b.y) / 9.0;
+                      }
                       var visibility = 0.0;
                       var samples = 0.0;
                       for (var y = -radius; y <= radius; y++) {
@@ -872,7 +884,7 @@ object Standard {
     
                         %global_lights%
                         // Process the directional light if one is present
-                        if (global_lights.dir_intensity > 0.0) {
+                        if (global_lights.dir_intensity > 0.0 && dot(surface.normal, global_lights.dir_direction) > 0.0) {
                           var light : PunctualLight;
                           light.lightType = LightType_Directional;
                           light.pointToLight = global_lights.dir_direction;
@@ -904,10 +916,12 @@ object Standard {
     
                           var lightVis = spotAttenuation(light_data.direction, light_data.spot_scale, light_data.spot_offset, light.pointToLight);
                           if (light_data.bounded > 0.0 && (any(input.world_pos < light_data.bounds_min) || any(input.world_pos > light_data.bounds_max))) { lightVis = 0.0; }
-                          ${if (spotShadowsEnabled) "if (light_data.shadow_index >= 0 && lightVis > 0.0) { lightVis = lightVis * spotLightVisibility(light_data.shadow_index, input.world_pos, surface.normal, light.pointToLight); }" else ""}
+                          ${if (spotShadowsEnabled) "if (light_data.shadow_index >= 0 && lightVis > 0.0 && dot(surface.normal, light.pointToLight) > 0.0) { lightVis = lightVis * spotLightVisibility(light_data.shadow_index, input.world_pos, surface.normal, light.pointToLight); }" else ""}
     
                           // calculate per-light radiance and add to outgoing radiance Lo
-                          Lo = Lo + lightRadiance(light, surface) * lightVis;
+                          if (lightVis > 0.0) {
+                            Lo = Lo + lightRadiance(light, surface) * lightVis;
+                          }
                         }
     
                         %ambient%

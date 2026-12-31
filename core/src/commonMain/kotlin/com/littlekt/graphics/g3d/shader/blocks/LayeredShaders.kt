@@ -322,6 +322,8 @@ object LayeredShaders {
                     appendLine("let az = vec3f(0.0, 0.0, sz);")
                 }
             }
+            val total = (0 until count).joinToString(" + ") { "max(raw_weights.${"xyzw"[it]}, 0.0)" }
+            appendLine("let no_weights = $total <= 0.0001;")
             for (i in 0 until count) {
                 appendLayer(i, features, tangents)
             }
@@ -365,10 +367,14 @@ object LayeredShaders {
         tangents: Boolean,
     ) {
         val tiling = "material.layer_params[$i].x"
+        val used = "raw_weights.${"xyzw"[i]} > 0.0" + if (i == 0) " || no_weights" else ""
+        val unused = "LayerSample(vec4f(0.0), vec3f(0.0, 0.0, 1.0), vec4f(0.0))"
+        appendLine("let used$i = $used;")
         when (features.mapping) {
             Mapping.UV -> {
+                appendLine("var l$i = $unused;")
                 appendLine(
-                    "let l$i = sample_layer$i(uv * $tiling, uv_ddx * $tiling, uv_ddy * $tiling);"
+                    "if (used$i) { l$i = sample_layer$i(uv * $tiling, uv_ddx * $tiling, uv_ddy * $tiling); }"
                 )
                 appendLine("let layer${i}_base = l$i.base;")
                 appendLine("let layer${i}_orm = l$i.orm;")
@@ -378,8 +384,9 @@ object LayeredShaders {
                 )
             }
             Mapping.WORLD_XZ -> {
+                appendLine("var l$i = $unused;")
                 appendLine(
-                    "let l$i = sample_layer$i(uv * $tiling, uv_ddx * $tiling, uv_ddy * $tiling);"
+                    "if (used$i) { l$i = sample_layer$i(uv * $tiling, uv_ddx * $tiling, uv_ddy * $tiling); }"
                 )
                 appendLine("let layer${i}_base = l$i.base;")
                 appendLine("let layer${i}_orm = l$i.orm;")
@@ -388,7 +395,7 @@ object LayeredShaders {
             Mapping.TRIPLANAR -> {
                 for (axis in listOf("x", "y", "z")) {
                     appendLine("var l${i}$axis : LayerSample;")
-                    appendLine("if (tw.$axis > 0.0) {")
+                    appendLine("if (used$i && tw.$axis > 0.0) {")
                     appendLine(
                         "l${i}$axis = sample_layer$i(uv$axis * $tiling, uv${axis}_ddx * $tiling, uv${axis}_ddy * $tiling);"
                     )
