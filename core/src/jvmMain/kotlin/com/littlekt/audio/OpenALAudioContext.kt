@@ -338,13 +338,13 @@ class OpenALAudioContext(val maxSources: Int = DEFAULT_MAX_SOURCES) : Releasable
         AL10.alSourcei(sourceId, AL10.AL_SOURCE_RELATIVE, AL10.AL_FALSE)
         AL10.alSource3f(sourceId, AL10.AL_POSITION, x, y, z)
         AL10.alSourcef(sourceId, AL10.AL_REFERENCE_DISTANCE, attenuation.refDistance)
-        AL10.alSourcef(sourceId, AL10.AL_MAX_DISTANCE, attenuation.maxDistance)
+        AL10.alSourcef(sourceId, AL10.AL_MAX_DISTANCE, if (attenuation.distanceModel == DistanceModel.LINEAR) attenuation.maxDistance else Float.MAX_VALUE)
         AL10.alSourcef(sourceId, AL10.AL_ROLLOFF_FACTOR, attenuation.rolloff)
         val model =
             when (attenuation.distanceModel) {
-                DistanceModel.INVERSE -> AL10.AL_INVERSE_DISTANCE
+                DistanceModel.INVERSE -> AL10.AL_INVERSE_DISTANCE_CLAMPED
                 DistanceModel.LINEAR -> AL11.AL_LINEAR_DISTANCE_CLAMPED
-                DistanceModel.EXPONENTIAL -> AL11.AL_EXPONENT_DISTANCE
+                DistanceModel.EXPONENTIAL -> AL11.AL_EXPONENT_DISTANCE_CLAMPED
             }
         if (sourceDistanceModel) {
             AL10.alSourcei(sourceId, AL10.AL_DISTANCE_MODEL, model)

@@ -7,6 +7,7 @@
 - Sample directional & spot shadow maps with 4 lookups instead of 9, for the same soft edges.
 - Skip the textures of `LayeredMaterial` layers with no weight at a pixel.
 - Skip shadow lookups & lighting for lights behind a surface.
+- Fix sounds nearer than their `refDistance` playing louder than their volume on desktop.
 
 ## 0.14.0
 

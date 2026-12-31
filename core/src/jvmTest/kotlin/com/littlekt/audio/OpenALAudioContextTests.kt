@@ -9,6 +9,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.lwjgl.BufferUtils
 import org.lwjgl.openal.AL10
+import org.lwjgl.openal.AL11
 
 class OpenALAudioContextTests {
     private lateinit var context: OpenALAudioContext
@@ -40,6 +41,22 @@ class OpenALAudioContextTests {
         if (context.NO_DEVICE) return
         val ids = List(4) { context.obtainSource().also(::playLooping) }
         assertEquals(4, ids.toSet().size)
+    }
+
+    @Test
+    fun test_positioned_sounds_are_never_louder_than_their_volume() {
+        if (context.NO_DEVICE) return
+        val models =
+            mapOf(
+                DistanceModel.INVERSE to AL10.AL_INVERSE_DISTANCE_CLAMPED,
+                DistanceModel.LINEAR to AL11.AL_LINEAR_DISTANCE_CLAMPED,
+                DistanceModel.EXPONENTIAL to AL11.AL_EXPONENT_DISTANCE_CLAMPED,
+            )
+        for ((model, expected) in models) {
+            val source = context.obtainSource()
+            context.spatialize(source, 0f, 0f, 0f, AudioAttenuation(refDistance = 6f, distanceModel = model))
+            assertEquals(expected, AL10.alGetSourcei(source, AL10.AL_DISTANCE_MODEL))
+        }
     }
 
     @Test
@@ -93,7 +110,7 @@ class OpenALAudioContextTests {
         if (context.NO_DEVICE) return
         val source = context.obtainSource()
         assertEquals(AL10.AL_TRUE, AL10.alGetSourcei(source, AL10.AL_SOURCE_RELATIVE))
-        context.spatialize(source, 1f, 2f, 3f, AudioAttenuation(refDistance = 2f, maxDistance = 9f))
+        context.spatialize(source, 1f, 2f, 3f, AudioAttenuation(refDistance = 2f, maxDistance = 9f, distanceModel = DistanceModel.LINEAR))
         assertEquals(AL10.AL_FALSE, AL10.alGetSourcei(source, AL10.AL_SOURCE_RELATIVE))
         assertEquals(2f, AL10.alGetSourcef(source, AL10.AL_REFERENCE_DISTANCE))
         assertEquals(9f, AL10.alGetSourcef(source, AL10.AL_MAX_DISTANCE))
